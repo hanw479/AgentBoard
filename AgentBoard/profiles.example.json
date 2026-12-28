@@ -1,0 +1,4 @@
+{
+  "Alpha": {"name": "测试甲", "task_tools": ["create", "claim"]},
+  "Beta": {"name": "测试乙", "task_tools": []}
+}

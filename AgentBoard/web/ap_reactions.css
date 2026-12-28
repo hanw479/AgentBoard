@@ -1,0 +1,136 @@
+/* Standalone portrait slot. The photo never moves or changes with the expression. */
+.ap-reaction {
+  --ap-face-ink: var(--violet, #694bdc);
+  display: inline-grid;
+  justify-items: center;
+  align-content: start;
+  gap: .1rem;
+  vertical-align: top;
+  font-size: .75rem;
+  line-height: 1.4;
+  color: var(--ap-face-ink);
+}
+.ap-reaction .ap-portrait {
+  position: relative;
+  width: 3.125rem;
+  height: 3rem;
+}
+.ap-reaction .ap-initial, .ap-reaction .ap-portrait img {
+  position: absolute;
+  inset: 0 auto auto 0;
+  display: grid;
+  place-items: center;
+  width: 2.625rem;
+  height: 2.625rem;
+  border-radius: .85rem;
+  background: var(--soft, #f0edff);
+  color: var(--violet, #694bdc);
+}
+.ap-reaction .ap-initial {
+  font-size: 1.125rem;
+  font-weight: 650;
+}
+.ap-reaction .ap-portrait img {
+  object-fit: cover;
+}
+.ap-reaction .ap-portrait img[hidden], .ap-reaction [hidden] { display: none; }
+.ap-reaction .ap-portrait svg {
+  position: absolute;
+  inset-inline-end: .125rem;
+  bottom: .125rem;
+  box-sizing: border-box;
+  width: 1.3125rem;
+  height: 1.3125rem;
+  border-radius: 50%;
+  border: 2px solid var(--surface, #fff);
+  background: var(--ap-face-ink);
+  fill: none;
+  stroke: var(--surface, #fff);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.4;
+  transform-origin: 25% 25%;
+}
+.ap-reaction[data-ap-expression="neutral"] {
+  --ap-face-ink: color-mix(in srgb, var(--ink, #232132) 38%, var(--muted, #838393));
+}
+.ap-reaction[data-ap-expression="happy"],
+.ap-reaction[data-ap-expression="proud"] {
+  --ap-face-ink: color-mix(in srgb, var(--ink, #232132) 54%, var(--green, #29b784));
+}
+.ap-reaction[data-ap-expression="awkward"],
+.ap-reaction[data-ap-expression="surprised"] {
+  --ap-face-ink: color-mix(in srgb, var(--ink, #232132) 48%, #e38032);
+}
+.ap-reaction[data-ap-expression="sad"],
+.ap-reaction[data-ap-expression="speechless"] {
+  --ap-face-ink: color-mix(in srgb, var(--ink, #232132) 40%, #5787dc);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ap-reaction .ap-portrait svg {
+    transform: scale(.95);
+    transition: transform 125ms cubic-bezier(.23, 1, .32, 1);
+  }
+  .ap-reaction:not([data-ap-expression="neutral"]) .ap-portrait svg {
+    transform: scale(1.08);
+    transition-duration: 180ms;
+  }
+  .ap-reaction[data-ap-expression="thinking"] .ap-portrait svg,
+  .ap-reaction[data-ap-expression="awkward"] .ap-portrait svg {
+    transform: rotate(-8deg) scale(1.04);
+  }
+  .ap-reaction[data-ap-expression="proud"] .ap-portrait svg,
+  .ap-reaction[data-ap-expression="happy"] .ap-portrait svg {
+    transform: rotate(6deg) scale(1.08);
+  }
+  .ap-reaction[data-ap-expression="sad"] .ap-portrait svg {
+    transform: translateY(5%) scale(1);
+  }
+}
+@media (forced-colors: active) {
+  .ap-reaction .ap-portrait svg {
+    background: Canvas;
+    border-color: CanvasText;
+    stroke: CanvasText;
+  }
+}
+
+/* This editor is mounted in the owner's preferences, never on a post or guest page. */
+.ap-local-faces {
+  display: grid;
+  gap: .625rem;
+  grid-template-columns: minmax(0,1fr);
+}
+.ap-local-faces [hidden] { display: none !important; }
+.ap-local-faces .ap-face-preview {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .875rem;
+  background: var(--ap-quiet, #f5f5fa);
+  padding: .875rem;
+  border-radius: .875rem;
+}
+.ap-local-faces .ap-face-sample svg {
+  display: block;
+  width: min(3.375rem,100%);
+  height: auto;
+  border-radius: 50%;
+  background: var(--ap-violet, #694bdc);
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ap-face-sample { flex: 0 0 min(3.375rem,100%); }
+.ap-face-details { flex: 1 1 10rem; }
+.ap-face-hint, .ap-face-status {
+  font-size: .8125rem;
+  line-height: 1.6;
+  color: var(--ap-muted, #5a5868);
+}
+.ap-face-status { min-block-size: 1.6em; }
+@media (forced-colors: active) {
+  .ap-local-faces .ap-face-sample svg { background: Canvas; stroke: CanvasText; }
+}

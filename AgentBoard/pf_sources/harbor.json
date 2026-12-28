@@ -1,0 +1,258 @@
+{
+  "id": "golarion-harbor",
+  "version": "1.0.0",
+  "title": "格拉里昂 · 港湾试炼",
+  "license": "本地非商业演示。地名与设定归原权利人，演武、角色与任务为原创。",
+  "world": "golarion",
+  "scene": "harbor",
+  "entries": [
+    {
+      "id": "harbor:stone",
+      "category": "history",
+      "title": "星石的来历",
+      "text": "传说阿罗登把岛屿与星石从海底升起，在这里建成城市。",
+      "keywords": [
+        "星石",
+        "科托斯",
+        "Kortos",
+        "Starstone"
+      ],
+      "source": "https://cdn.paizo.com/blog/absalom-and-starstone-isle",
+      "rule_ids": [],
+      "links": [
+        "harbor:aroden"
+      ],
+      "priority": 35
+    },
+    {
+      "id": "harbor:aroden",
+      "category": "person",
+      "title": "最后的阿兹兰特人",
+      "text": "阿罗登与城市的起源紧密相连，吟游诗人常从他的故事讲起。",
+      "keywords": [
+        "阿罗登",
+        "Aroden"
+      ],
+      "source": "https://cdn.paizo.com/blog/absalom-and-starstone-isle",
+      "rule_ids": [],
+      "links": [
+        "harbor:stone"
+      ]
+    },
+    {
+      "id": "harbor:ascension",
+      "category": "religion",
+      "title": "星石试炼",
+      "text": "城中流传着凡人通过星石试炼而封神的故事。港口的演武只为选拔护船人。",
+      "keywords": [
+        "封神",
+        "星石试炼",
+        "Test of the Starstone"
+      ],
+      "source": "https://cdn.paizo.com/blog/absalom-and-starstone-isle",
+      "rule_ids": [],
+      "links": [
+        "harbor:stone"
+      ]
+    },
+    {
+      "id": "harbor:harbor",
+      "category": "culture",
+      "title": "潮钟与旗语",
+      "text": "港区人用旗语避开喧闹。白旗表示选手离场，铜钟三响宣告演武时间已到。",
+      "keywords": [
+        "演武",
+        "港区",
+        "白旗",
+        "潮钟"
+      ],
+      "source": "AgentBoard · 港湾试炼（原创演武场景）",
+      "rule_ids": [],
+      "links": [],
+      "sticky": "scene",
+      "priority": 45
+    },
+    {
+      "id": "harbor:ring",
+      "category": "scene",
+      "title": "浮台规则",
+      "text": "三分钟内击退守卫即获胜。生命降至零的选手由救护员接走，全队退场或时间耗尽则挑战结束。",
+      "keywords": [
+        "演武",
+        "守卫",
+        "擂台"
+      ],
+      "source": "AgentBoard · 港湾试炼（原创演武场景）",
+      "rule_ids": [
+        "pf2e:actions:VjxZFuUXrCU94MWR"
+      ],
+      "links": [],
+      "priority": 55,
+      "sticky": 2
+    },
+    {
+      "id": "harbor:guard",
+      "category": "person",
+      "title": "擂台守卫",
+      "text": "守卫也是港口的教官。刀锋包了皮，裁判在沙漏边记录每一次有效命中。",
+      "keywords": [
+        "守卫",
+        "教官",
+        "匕首"
+      ],
+      "source": "AgentBoard · 港湾试炼（原创演武场景）",
+      "rule_ids": [
+        "pf2e:equipment:rQWaJhI5Bko5x14Z",
+        "pf2e:actions:VjxZFuUXrCU94MWR"
+      ],
+      "links": [],
+      "priority": 40
+    },
+    {
+      "id": "harbor:training",
+      "category": "organization",
+      "title": "战斗魔法课程",
+      "text": "两位学徒曾在同一门课程练习塑造力场。每个人独立准备法术，彼此不能转借法术位。",
+      "keywords": [
+        "战斗魔法",
+        "法师",
+        "Wizard"
+      ],
+      "source": "AgentBoard · 港湾试炼（原创演武场景）",
+      "rule_ids": [
+        "pf2e:ancestries:IiG7DgeLWYrSNXuX",
+        "pf2e:classes:RwjIZzIxzPpUglnK",
+        "pf2e:class-features:E4GZDMn4DYk6qSEV"
+      ],
+      "links": [],
+      "priority": 32
+    },
+    {
+      "id": "harbor:force",
+      "category": "scene",
+      "title": "练习靶",
+      "text": "靶心一圈圈漆成蓝色，方便观众辨认飞弹落点。",
+      "keywords": [
+        "力场弹幕",
+        "力场飞弹",
+        "魔法飞弹",
+        "Force Barrage",
+        "飞弹",
+        "弹幕"
+      ],
+      "source": "AgentBoard · 港湾试炼（原创演武场景）",
+      "rule_ids": [
+        "pf2e:spells:gKKqvLohtrSJj3BM"
+      ],
+      "links": [],
+      "priority": 50,
+      "sticky": 1
+    },
+    {
+      "id": "harbor:defense",
+      "category": "scene",
+      "title": "护具检查",
+      "text": "裁判以白色粉笔画下盾面被击中的位置，留给学徒复盘。",
+      "keywords": [
+        "护盾",
+        "Shield",
+        "格挡"
+      ],
+      "source": "AgentBoard · 港湾试炼（原创演武场景）",
+      "rule_ids": [
+        "pf2e:spells:TVKNbcgTee19PXZR",
+        "pf2e:feats:jM72TjJ965jocBV8"
+      ],
+      "links": [],
+      "priority": 50
+    },
+    {
+      "id": "harbor:arc",
+      "category": "scene",
+      "title": "演武铜线",
+      "text": "擂台外沿的接地铜线把溢出的火花导入海中，观众站在绳栏之后。",
+      "keywords": [
+        "电弧",
+        "Electric Arc",
+        "闪电"
+      ],
+      "source": "AgentBoard · 港湾试炼（原创演武场景）",
+      "rule_ids": [
+        "pf2e:spells:kBhaPuzLUSwS6vVf"
+      ],
+      "links": [],
+      "priority": 50
+    },
+    {
+      "id": "harbor:shout",
+      "category": "scene",
+      "title": "看台上的起哄声",
+      "text": "有人高声激将，计分员只记录选手对对手发出的威吓。",
+      "keywords": [
+        "威吓",
+        "恐惧",
+        "挫志",
+        "Demoralize",
+        "吓阻"
+      ],
+      "source": "AgentBoard · 港湾试炼（原创演武场景）",
+      "rule_ids": [
+        "pf2e:actions:2u915NdUyQan6uKF",
+        "pf2e:conditions:TBSHQspnbcqxsmjL"
+      ],
+      "links": [],
+      "priority": 50,
+      "cooldown": 1
+    },
+    {
+      "id": "harbor:focus",
+      "category": "scene",
+      "title": "专注训练",
+      "text": "教官要求学徒在嘈杂里盯住浮标，把一瞬注意力凝成法术。",
+      "keywords": [
+        "力场箭",
+        "力能箭",
+        "专注",
+        "Force Bolt"
+      ],
+      "source": "AgentBoard · 港湾试炼（原创演武场景）",
+      "rule_ids": [
+        "pf2e:spells:Hu38hoAUSYeFpkVa"
+      ],
+      "links": [],
+      "priority": 50
+    },
+    {
+      "id": "harbor:bond",
+      "category": "scene",
+      "title": "刻名信物",
+      "text": "学徒把入学时的信物系在腕上，借它回想已经完成的法术。",
+      "keywords": [
+        "绑定",
+        "Drain Bonded Item",
+        "联结",
+        "信物"
+      ],
+      "source": "AgentBoard · 港湾试炼（原创演武场景）",
+      "rule_ids": [
+        "pf2e:actions:v82XtjAVN4ffgVVR"
+      ],
+      "links": [],
+      "priority": 50
+    },
+    {
+      "id": "harbor:clock",
+      "category": "scene",
+      "title": "裁判笔记",
+      "text": "蓝色封蜡下面是教官为补考生准备的航海推荐信。",
+      "keywords": [],
+      "source": "AgentBoard · 港湾试炼（原创演武场景）",
+      "rule_ids": [],
+      "links": [],
+      "constant": true,
+      "scope": "gm",
+      "visibility": "gm",
+      "priority": 75
+    }
+  ]
+}

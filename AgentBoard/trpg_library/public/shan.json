@@ -1,0 +1,217 @@
+{
+  "id": "shan",
+  "title": "山海经十六遇",
+  "visibility": "public",
+  "entries": [
+    {
+      "id": "shan-1",
+      "name": "蠃鱼",
+      "keywords": [
+        "蠃鱼",
+        "翼鱼",
+        "濛水"
+      ],
+      "text": "邽山濛水有长着鸟翼的鱼，叫声像鸳鸯。古人将它的出现视作当地发大水的征兆。",
+      "section": "西山經",
+      "source_url": "https://zh.wikisource.org/zh-hans/山海經/西山經",
+      "optional_encounter": "河道干涸后，一尾蠃鱼年年朝山顶飞。山腰两村都出钱请人把它引向对方。"
+    },
+    {
+      "id": "shan-2",
+      "name": "鹿蜀",
+      "keywords": [
+        "鹿蜀",
+        "杻阳山"
+      ],
+      "text": "鹿蜀白头红尾，形似带虎纹的马，出声像有人唱歌。",
+      "section": "南山經",
+      "source_url": "https://zh.wikisource.org/zh-hans/山海經/南山經",
+      "optional_encounter": "新娘的送别歌从空厩传来。失踪的乐工曾在墙上写下最后一句歌词。"
+    },
+    {
+      "id": "shan-3",
+      "name": "旋龟",
+      "keywords": [
+        "旋龟",
+        "怪水"
+      ],
+      "text": "怪水中的旋龟头似鸟，尾似蛇，叫声如木头裂开。",
+      "section": "南山經",
+      "source_url": "https://zh.wikisource.org/zh-hans/山海經/南山經",
+      "optional_encounter": "仓库的夜巡人每晚都听见拆板声，河里却多了一排背着木牌的龟。"
+    },
+    {
+      "id": "shan-4",
+      "name": "长右",
+      "keywords": [
+        "长右",
+        "四耳猿"
+      ],
+      "text": "长右山多水少草木。当地有一种形似猿猴、长着四耳的兽，它的吟声伴随水患传说。",
+      "section": "南山經",
+      "source_url": "https://zh.wikisource.org/zh-hans/山海經/南山經",
+      "optional_encounter": "长右在神庙偷听四场密谈，醒来只肯重复每句话里的最后两个字。"
+    },
+    {
+      "id": "shan-5",
+      "name": "狌狌",
+      "keywords": [
+        "狌狌",
+        "白耳兽"
+      ],
+      "text": "招摇山有白耳猿兽，能伏地前进，也可直身行走。",
+      "section": "南山經",
+      "source_url": "https://zh.wikisource.org/zh-hans/山海經/南山經",
+      "optional_encounter": "官道先后留下四足和双足的印子。两名猎户各拿一半痕迹来领同一份赏钱。"
+    },
+    {
+      "id": "shan-6",
+      "name": "迷谷",
+      "keywords": [
+        "迷谷木",
+        "迷谷",
+        "招摇山"
+      ],
+      "text": "一种纹理发黑、花会发亮的树。山中有带着它便能认路的传说。",
+      "section": "南山經",
+      "source_url": "https://zh.wikisource.org/zh-hans/山海經/南山經",
+      "optional_encounter": "出嫁的女儿和入赘的郎君各执一枝，林路尽头同时出现了两处老家。"
+    },
+    {
+      "id": "shan-7",
+      "name": "英招",
+      "keywords": [
+        "英招",
+        "槐江山",
+        "槐江之山"
+      ],
+      "text": "英招掌管槐江山上的园圃，马身人面，有虎纹和双翼。",
+      "section": "西山經",
+      "source_url": "https://zh.wikisource.org/zh-hans/山海經/西山經",
+      "optional_encounter": "园中只丢了花的影子。英招答应开库，请来客自选一样工具查案。"
+    },
+    {
+      "id": "shan-8",
+      "name": "陆吾",
+      "keywords": [
+        "陆吾",
+        "昆仑之丘"
+      ],
+      "text": "昆仑的陆吾长着人面虎爪和九条尾巴，还管着园囿里的时令。",
+      "section": "西山經",
+      "source_url": "https://zh.wikisource.org/zh-hans/山海經/西山經",
+      "optional_encounter": "一片果园被分到两个秋天，佃户和税吏对第二批果子的归属各执一词。"
+    },
+    {
+      "id": "shan-9",
+      "name": "毕方",
+      "keywords": [
+        "毕方",
+        "独足鹤"
+      ],
+      "text": "章莪山的毕方像鹤，只有一足，白喙青羽，身有红纹。人们见它便担心火患。",
+      "section": "西山經",
+      "source_url": "https://zh.wikisource.org/zh-hans/山海經/西山經",
+      "optional_encounter": "全城都在守火，唯独铸钟坊想借毕方的名头为熄灭的炉子招徕客人。"
+    },
+    {
+      "id": "shan-10",
+      "name": "狰",
+      "keywords": [
+        "异兽狰",
+        "五尾赤豹",
+        "章莪之狰"
+      ],
+      "text": "章莪山还有一种红豹似的兽，有五尾独角，声如石块相击。",
+      "section": "西山經",
+      "source_url": "https://zh.wikisource.org/zh-hans/山海經/西山經",
+      "optional_encounter": "山道客栈用击石报平安，今晚六处岗亭同时响起了第七个声源。"
+    },
+    {
+      "id": "shan-11",
+      "name": "帝江",
+      "keywords": [
+        "帝江",
+        "天山歌舞"
+      ],
+      "text": "天山的帝江无面目，生有六足四翅，形如泛红光的黄囊，通晓歌舞。",
+      "section": "西山經",
+      "source_url": "https://zh.wikisource.org/zh-hans/山海經/西山經",
+      "optional_encounter": "帝江来赴国宴，使团带来的乐谱只剩脚印。礼官要在开席前排出一支欢迎舞。"
+    },
+    {
+      "id": "shan-12",
+      "name": "蛮蛮",
+      "keywords": [
+        "蛮蛮",
+        "崇吾之鸟",
+        "比翼鸟"
+      ],
+      "text": "崇吾山一说中的蛮蛮像野鸭，每只只有一眼一翼，要相配才能飞行。",
+      "section": "西山經",
+      "source_url": "https://zh.wikisource.org/zh-hans/山海經/西山經",
+      "optional_encounter": "渡口分属两个交恶的郡，各扣着半对鸟，都要对方先放行。"
+    },
+    {
+      "id": "shan-13",
+      "name": "烛阴",
+      "keywords": [
+        "烛阴",
+        "钟山之神",
+        "锺山之神"
+      ],
+      "text": "这一篇记载钟山有位人面蛇身的神，开眼与闭眼决定了昼夜，呼吸也牵动寒暑。",
+      "section": "海外北經",
+      "source_url": "https://zh.wikisource.org/zh-hans/山海經/海外北經",
+      "optional_encounter": "镇上的老人找人追回被一群孩子放进纸灯笼的一小截黄昏。"
+    },
+    {
+      "id": "shan-14",
+      "name": "夔",
+      "keywords": [
+        "神兽夔",
+        "独足夔",
+        "流波山"
+      ],
+      "text": "流波山的夔身似苍色无角牛，只有一足，进出水时伴着风雨，声音近似雷鸣。",
+      "section": "大荒東經",
+      "source_url": "https://zh.wikisource.org/zh-hans/山海經/大荒東經",
+      "optional_encounter": "渔民把夔的声音当作出海钟。一个月没有雷响，海上却传来催人返航的鼓声。"
+    },
+    {
+      "id": "shan-15",
+      "name": "乘黄",
+      "keywords": [
+        "乘黄",
+        "白民国",
+        "白民之国"
+      ],
+      "text": "白民之国有背上生角的狐形兽，传说乘过它的人可活极长的岁月。",
+      "section": "海外西經",
+      "source_url": "https://zh.wikisource.org/zh-hans/山海經/海外西經",
+      "optional_encounter": "有人拿两千年的租约来讨一座早已沉湖的宅院，只接受乘黄的足迹作为反证。"
+    },
+    {
+      "id": "shan-16",
+      "name": "羽民国",
+      "keywords": [
+        "羽民国",
+        "羽民",
+        "长颊之民"
+      ],
+      "text": "羽民身有羽毛，篇中还保留了长头和长颊两种形貌说法。",
+      "section": "海外南經",
+      "source_url": "https://zh.wikisource.org/zh-hans/山海經/海外南經",
+      "optional_encounter": "两支使团分别带来一种画像，关吏凭本国旧图只愿放一队人入关。"
+    }
+  ],
+  "source": {
+    "work": "山海经 · 六篇选读",
+    "creator": "古籍，作者未详",
+    "source": "https://zh.wikisource.org/zh-hans/山海經",
+    "license": "古典题材",
+    "adaptation": "按每条所列篇目重述，遭遇另写。",
+    "license_url": "",
+    "notice": ""
+  }
+}

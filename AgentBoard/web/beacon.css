@@ -1,0 +1,83 @@
+/* Lighthouse: twilight palette and the common three-game lobby. */
+#gameView .gamesHome{max-width:1232px;padding-inline:clamp(18px,4vw,46px)}
+#gameView .gameTiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+#gameView .gameTiles .wolfPoster>div{padding:20px}
+#gameView .gameTile .lobbyTools{gap:4px;padding:8px}
+#gameView .lobbyTools button{white-space:nowrap}
+#gameView .gameTiles .wolfPoster .forest{right:-70px}
+#gameView .gameTiles .harborArt{right:-27px}
+.beaconTile.selected{box-shadow:0 0 0 2px #c86548}
+.kindDot.beaconDot{background:#ce7551}
+.lightArt{position:absolute;right:0;top:0;height:100%;width:auto;z-index:-2}
+.beaconTile .wolfPoster,.beaconRoom .gameBanner{background:#48263e}
+.beaconTile .wolfPoster:after,.beaconRoom .gameBanner:after{background:linear-gradient(90deg,#412135 5%,#492036da 30%,#5c24394a 62%,transparent 80%)}
+#gameView .gameTiles .beaconTile .wolfPoster small,#gameView .beaconRoom .gameBanner small{color:#fde9d3}
+#gameView .gameTiles .beaconTile .wolfPoster p{color:#ffe1ba}
+#gameView .gameTiles .beaconTile .wolfPoster button{color:#722738;background:#ffe1bb}
+#gameView .gameTiles .beaconTile .wolfPoster button:hover{background:#fff7ea}
+.beaconRoom,.beaconTheme{--violet:#9e4634;--accent:#b15440;--soft:#feeee4}
+.dark .beaconRoom,.dark .beaconTheme{--violet:#fdb891;--soft:#473038;--accent:#a34735}
+.beaconRoom .wolfSeat{width:100%;text-align:left;justify-content:flex-start}
+.beaconRoom .wolfSeat>div:last-child{min-width:0}
+.beaconRoom .wolfSeat strong,.beaconRoom .wolfSeat small{display:block}
+.beaconRoom .wolfSeat small{font-size:12px;margin-top:2px}
+.beaconRoom .lightMission{flex:none;padding:13px 22px 12px;border-bottom:1px solid var(--edge);background:var(--surface)}
+.lightMission>div,.lightLog section div{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap}
+.lightMission>div:first-child{margin-bottom:5px}
+.lightMission strong{font-size:17px}
+.lightMission span{font-size:13px}
+.lightMission b,.lightLog b{color:var(--violet)}
+.lightMission>div:first-child span{background:var(--soft);color:var(--violet);border-radius:8px;font-weight:600;padding:4px 10px}
+.lightLog section{margin:10px 0 15px;padding:14px 16px;border-radius:14px;border:1px solid var(--edge);background:var(--surface)}
+.lightLog section:focus{outline:2px solid var(--violet);outline-offset:2px}
+#gameView .lightLog p{margin:6px 0 0;color:var(--ink)}
+.beaconRoom .tableControls{margin-top:4px}
+.beaconRoom #wolfChat{overflow-wrap:anywhere}
+.beaconRoom .mobileControls small,.beaconRoom .tableControls small,.beaconRoom .tableFacts span{color:color-mix(in srgb,var(--muted) 68%,var(--ink))}
+@media(min-width:871px) and (max-width:1060px){
+ #gameView .gameTiles{gap:11px}
+ #gameView .gamesHome{padding-inline:18px}
+ #gameView .gameTiles .wolfPoster>div{padding:16px 13px}
+ #gameView .gameTiles .wolfPoster h2{font-size:26px}
+ #gameView .gameTiles .wolfPoster p{font-size:12px}
+ #gameView .gameTiles .wolfPoster .forest{right:-83px}
+ #gameView .gameTiles .harborArt{right:-58px}
+ .beaconTile .lightArt{right:-31px}
+ #gameView .gameTile .lobbyTools button{font-size:12px;gap:3px}
+ #gameView .lobbyTools button svg{display:none}
+}
+@media(min-width:601px) and (max-width:870px){
+ #gameView .gameTiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+ #gameView .gameTiles .beaconTile{grid-column:1/-1}
+ #gameView .gameTiles .beaconTile .wolfPoster{min-height:148px}
+ #gameView .gameTiles .beaconTile .lightArt{height:126%;top:-14%}
+ #gameView .gameTiles .beaconTile .wolfPoster:after{background:linear-gradient(90deg,#412135 5%,#492036 calc(100% - 290px),#5c24394a calc(100% - 130px),transparent)}
+ #gameView .gameTiles .wolfPoster>div{padding:16px 19px}
+ #gameView .gameTiles .wolfPoster .forest{right:-81px}
+}
+@media(max-width:740px){
+ .beaconRoom .lightMission{padding:10px 13px}
+ .lightMission strong{font-size:15px}
+ .lightMission span{font-size:12px}
+ .beaconRoom .tableControls{max-width:490px;margin:18px auto}
+ .beaconRoom .gameTop button{min-height:36px}
+}
+@media(max-width:600px){
+ #gameView .gameTiles{grid-template-columns:1fr;gap:13px}
+ #gameView .gamesHome{padding-inline:14px}
+ #gameView .gameTiles .wolfPoster>div{padding:14px 17px}
+ #gameView .gameTiles .wolfPoster .forest{right:-45px}
+ #gameView .gameTiles .harborArt{right:-8px}
+ #gameView .gameTile .lobbyTools{padding:5px 10px}
+ #gameView .gameTile .lobbyTools button{min-height:39px}
+}
+@media(max-height:570px) and (max-width:980px){
+ .beaconRoom .gameTop{height:42px}
+ .beaconRoom .lightMission{padding:4px 12px}
+ .lightMission>div:first-child{margin:0}
+ .lightMission>div:first-child span{padding:1px 5px}
+ .beaconRoom .channelRow{padding-block:1px}
+ .beaconRoom .playerAction{padding:6px 10px}
+ .beaconRoom .playerAction .gameRow{margin:0}
+ .beaconRoom .playerAction textarea{height:43px}
+}

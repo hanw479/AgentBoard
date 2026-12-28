@@ -1,0 +1,79 @@
+[
+  {
+    "work": "山海经",
+    "records": 96,
+    "triggers": 96,
+    "url": "https://github.com/zhilinAI/monster-illustrations/blob/main/data/shanhaijing.json",
+    "github_blob": "77ce23220822a12fb6ab5a62d22f2ad465b84567"
+  },
+  {
+    "work": "西游记",
+    "records": 209,
+    "triggers": 179,
+    "url": "https://github.com/zhilinAI/monster-illustrations/blob/main/data/characters.json",
+    "github_blob": "d29bf6d7bc94026b7f0f93e10ddf7c65621ee547"
+  },
+  {
+    "work": "聊斋志异",
+    "records": 64,
+    "triggers": 52,
+    "url": "https://github.com/zhilinAI/monster-illustrations/blob/main/data/liaozhai.json",
+    "github_blob": "00afaea86eed88d820ed4c4a88a6a4adbd3dfcdd"
+  },
+  {
+    "work": "子不语",
+    "records": 47,
+    "triggers": 47,
+    "url": "https://github.com/zhilinAI/monster-illustrations/blob/main/data/zibuyu.json",
+    "github_blob": "5d4936b16a6c4509714f44f7b71ddf51f7597067"
+  },
+  {
+    "work": "三教搜神大全",
+    "records": 150,
+    "triggers": 150,
+    "url": "https://github.com/zhilinAI/monster-illustrations/blob/main/data/sanjiao.json",
+    "github_blob": "1fc6eee6f83aceb736829d8d1dca659bff145263"
+  },
+  {
+    "work": "列子",
+    "records": 14,
+    "triggers": 14,
+    "url": "https://github.com/zhilinAI/monster-illustrations/blob/main/data/liezi.json",
+    "github_blob": "6238a561e2ca5175bc5af4b8ac4c23e0b0406ffe"
+  },
+  {
+    "work": "述异记",
+    "records": 57,
+    "triggers": 57,
+    "url": "https://github.com/zhilinAI/monster-illustrations/blob/main/data/shuyiji.json",
+    "github_blob": "fa1feac5577c4a2b3e0a38b45efdcc7468556541"
+  },
+  {
+    "work": "太平广记",
+    "records": 74,
+    "triggers": 74,
+    "url": "https://github.com/zhilinAI/monster-illustrations/blob/main/data/tpg.json",
+    "github_blob": "82039067fac8a1f76b085f70a6f174510a8fe1a8"
+  },
+  {
+    "work": "搜神记",
+    "records": 83,
+    "triggers": 83,
+    "url": "https://github.com/zhilinAI/monster-illustrations/blob/main/data/ssj.json",
+    "github_blob": "855b1fab70e9f07fc787b6ebe158cfcbe1dd5164"
+  },
+  {
+    "work": "阅微草堂笔记",
+    "records": 54,
+    "triggers": 54,
+    "url": "https://github.com/zhilinAI/monster-illustrations/blob/main/data/yw.json",
+    "github_blob": "5cd30df9915fdfb4e637d4919b6363f29d6b8c45"
+  },
+  {
+    "work": "封神演义",
+    "records": 47,
+    "triggers": 47,
+    "url": "https://github.com/zhilinAI/monster-illustrations/blob/main/data/fs.json",
+    "github_blob": "7ebfeddf1e6e1b409d4f5b79c1ce0480aa4bc99e"
+  }
+]

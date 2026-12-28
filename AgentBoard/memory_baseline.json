@@ -1,0 +1,124 @@
+{
+  "before": {
+    "version": 1,
+    "passed": false,
+    "checks": {
+      "identity_restart": {"hits": 1, "total": 1},
+      "latest_revision": {"hits": 1, "total": 1},
+      "agent_isolation": {"hits": 1, "total": 1},
+      "forget": {"hits": 1, "total": 1},
+      "recall_at_3": {"hits": 6, "total": 6},
+      "no_match": {"hits": 1, "total": 1},
+      "resume": {"hits": 1, "total": 1},
+      "handoff": {"hits": 1, "total": 1},
+      "strategy_reuse": {"hits": 1, "total": 1},
+      "instance_isolation": {"hits": 1, "total": 1},
+      "group_coverage": {"hits": 8, "total": 24},
+      "group_cadence": {"hits": 0, "total": 1},
+      "group_budget": {"hits": 1, "total": 1},
+      "group_isolation": {"hits": 1, "total": 1},
+      "campaign_1_seats": {"hits": 9, "total": 9},
+      "campaign_2_seats": {"hits": 18, "total": 18},
+      "campaign_3_seats": {"hits": 27, "total": 27},
+      "campaign_4_seats": {"hits": 36, "total": 36},
+      "campaign_5_seats": {"hits": 45, "total": 45},
+      "campaign_6_seats": {"hits": 0, "total": 54},
+      "seat_isolation": {"hits": 1, "total": 1},
+      "campaign_budget": {"hits": 1, "total": 1}
+    },
+    "campaign_input_chars": {
+      "count": 189,
+      "median": 2702,
+      "max": 5405,
+      "six_seats": {
+        "count": 54,
+        "median": 3606.5,
+        "max": 5405
+      }
+    },
+    "snapshot_latency": [
+      {
+        "notes": 100,
+        "samples": 21,
+        "first_ms": 2.575,
+        "p50_ms": 1.784,
+        "p95_ms": 1.914
+      },
+      {
+        "notes": 1000,
+        "samples": 21,
+        "first_ms": 11.416,
+        "p50_ms": 11.358,
+        "p95_ms": 12.245
+      },
+      {
+        "notes": 10000,
+        "samples": 21,
+        "first_ms": 103.664,
+        "p50_ms": 108.941,
+        "p95_ms": 114.307
+      }
+    ]
+  },
+  "after": {
+    "version": 1,
+    "passed": true,
+    "checks": {
+      "identity_restart": {"hits": 1, "total": 1},
+      "latest_revision": {"hits": 1, "total": 1},
+      "agent_isolation": {"hits": 1, "total": 1},
+      "forget": {"hits": 1, "total": 1},
+      "recall_at_3": {"hits": 6, "total": 6},
+      "no_match": {"hits": 1, "total": 1},
+      "resume": {"hits": 1, "total": 1},
+      "handoff": {"hits": 1, "total": 1},
+      "strategy_reuse": {"hits": 1, "total": 1},
+      "instance_isolation": {"hits": 1, "total": 1},
+      "group_coverage": {"hits": 24, "total": 24},
+      "group_cadence": {"hits": 1, "total": 1},
+      "group_budget": {"hits": 1, "total": 1},
+      "group_isolation": {"hits": 1, "total": 1},
+      "campaign_1_seats": {"hits": 9, "total": 9},
+      "campaign_2_seats": {"hits": 18, "total": 18},
+      "campaign_3_seats": {"hits": 27, "total": 27},
+      "campaign_4_seats": {"hits": 36, "total": 36},
+      "campaign_5_seats": {"hits": 45, "total": 45},
+      "campaign_6_seats": {"hits": 54, "total": 54},
+      "seat_isolation": {"hits": 1, "total": 1},
+      "campaign_budget": {"hits": 1, "total": 1}
+    },
+    "campaign_input_chars": {
+      "count": 189,
+      "median": 2757,
+      "max": 5540,
+      "six_seats": {
+        "count": 54,
+        "median": 3741.5,
+        "max": 5540
+      }
+    },
+    "snapshot_latency": [
+      {
+        "notes": 100,
+        "samples": 21,
+        "first_ms": 2.778,
+        "p50_ms": 0.866,
+        "p95_ms": 1.083
+      },
+      {
+        "notes": 1000,
+        "samples": 21,
+        "first_ms": 13.812,
+        "p50_ms": 0.857,
+        "p95_ms": 0.886
+      },
+      {
+        "notes": 10000,
+        "samples": 21,
+        "first_ms": 116.578,
+        "p50_ms": 1.607,
+        "p95_ms": 1.891
+      }
+    ]
+  }
+}

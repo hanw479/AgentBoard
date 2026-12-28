@@ -1,0 +1,141 @@
+.avatar.humanSeat.hue1 {background:#d9eeff;color:#23619d}
+.avatar.humanSeat.hue2 {background:#ffebd1;color:#a6531b}
+.avatar.humanSeat.hue3 {background:#d6f5eb;color:#187260}
+.avatar.humanSeat.hue4 {background:#ffe3ee;color:#99446e}
+.lobbyTools,.castHead,.castFoot,.castTabs,.observer,.mindTools,.readLegend,.readRow>div:first-child {display:flex;align-items:center;gap:10px}
+.lobbyTools {gap:5px}
+#gameView button.wolfSeat {padding:9px 6px;width:100%;justify-content:flex-start;text-align:left}
+#gameView button.wolfSeat:hover {background:var(--soft);opacity:1}
+#gameView .makeNote {padding:4px 9px;font-size:12px;background:var(--soft)}
+.observeTools {display:grid;gap:7px;min-width:0}
+#gameView .observeTools button:first-child {background:var(--soft);color:var(--violet)}
+#gameView .observeTools button:hover {background:var(--accent);color:white}
+#gameView .observeTools small {text-align:center}
+#insightDialog,#noteDialog {width:min(916px,95vw);max-width:calc(100vw - 16px);max-height:92dvh;padding:0;box-shadow:0 24px 72px #15133328;overflow:hidden}
+#insightDialog[open],#noteDialog[open] {display:flex;flex-direction:column}
+#insightDialog::backdrop,#noteDialog::backdrop {background:#10112970;backdrop-filter:blur(4px)}
+:is(#insightDialog,#noteDialog) small {font-size:12px;color:var(--muted)}
+:is(#insightDialog,#noteDialog) p {color:var(--ink);line-height:1.65;font-size:13px;margin:6px 0 12px;overflow-wrap:anywhere}
+.castHead {flex:none;justify-content:space-between;padding:16px 24px;border-bottom:1px solid var(--edge)}
+.castHead h2 {font-size:19px;letter-spacing:.2px;margin:0}
+.castHead .icon {background:var(--quiet);border-radius:50%}
+.mindContent,#humanNote section {min-width:0;min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--edge) transparent}
+.castTabs {background:var(--quiet);border-radius:11px;padding:4px;gap:4px}
+.castTabs button {font-size:13px;flex:1;font-weight:600;white-space:nowrap;padding:7px 11px;color:var(--muted)}
+.castTabs [aria-pressed=true] {background:var(--surface);color:var(--violet);box-shadow:0 1px 6px #1210220a}
+.castPrimary {padding:8px 16px;color:white;background:var(--accent);font-weight:600}
+.castPrimary:hover {background:#5942be;color:white}
+.castFoot {justify-content:flex-end}
+#humanNote textarea,#humanNote input {display:block;width:100%;font:inherit;font-size:13px;resize:vertical;border:1px solid var(--edge);background:var(--bg);color:inherit;border-radius:9px;padding:9px 10px;outline-color:var(--accent);min-width:0}
+#humanNote textarea {margin:7px 0}
+/* Spectating and human observations */
+.mindTools {justify-content:space-between;flex-wrap:wrap;padding:12px 24px 10px;flex:none}
+.readLegend {font-size:12px;gap:6px;flex-wrap:wrap}
+.trusted {--tone:#13826b;--tint:#d9f5ed}
+.low {--tone:#318777;--tint:#e4f6ef}
+.neutral {--tone:#826225;--tint:#f8f1df}
+.high {--tone:#b46127;--tint:#ffe8d9}
+.extreme {--tone:#c73754;--tint:#ffe0e8}
+.unknown {--tone:var(--muted);--tint:var(--quiet)}
+.dark .trusted,.dark .low {--tone:#72d9bf;--tint:#19423f}
+.dark .low {--tint:#223c3c}
+.dark .neutral {--tone:#ebcb8e;--tint:#403932}
+.dark .high {--tone:#ffad72;--tint:#533327}
+.dark .extreme {--tone:#ffa1b5;--tint:#5e2a3f}
+.readLegend span,.readMatrix .score {background:var(--tint);color:var(--tone);font-variant-numeric:tabular-nums}
+.readLegend span {padding:4px 8px;border-radius:7px}
+.mindContent {padding:7px 24px 23px}
+.perspectiveTabs {display:flex;gap:9px;justify-content:space-between;overflow-x:auto;padding:4px 2px 10px;scrollbar-width:thin}
+.perspectiveTabs button {flex:none;position:relative;padding:2px;border-radius:12px}
+.perspectiveTabs .avatar {width:40px;height:40px;border-radius:10px}
+.perspectiveTabs span {position:absolute;bottom:-3px;right:-3px;font-size:11px;line-height:17px;min-width:18px;padding:0 2px;border-radius:6px;background:var(--quiet);color:var(--ink);border:1px solid var(--surface);font-weight:650}
+.perspectiveTabs [aria-pressed=true] {box-shadow:0 0 0 2px var(--accent)}
+.perspectiveTabs [aria-pressed=true] span {background:var(--accent);color:white}
+.observer {margin:8px 0 12px;flex-wrap:wrap}
+.observer .avatar {width:55px;height:55px}
+.observer h3 {margin:0}
+.observer>small {margin-left:auto}
+.observerNote {padding:11px 15px;background:var(--soft);border-radius:11px;margin:10px 0}
+.observerNote b {color:var(--violet);font-size:13px}
+#insightDialog .observerNote p {margin:3px 0}
+
+.readRows {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.readRow {border:1px solid var(--edge);border-radius:12px;padding:12px;min-width:0}
+.readRow .avatar {width:27px;height:27px;border-radius:8px}
+.readRow b {font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.readRow strong {color:var(--tone);margin-left:auto;font-variant-numeric:tabular-nums;font-size:17px}
+.readTrack {margin:10px 0 7px;height:4px;background:var(--quiet);border-radius:4px;overflow:hidden}
+.readTrack i {display:block;background:var(--tone);height:100%;border-radius:4px}
+#insightDialog .readRow p {margin:0;font-size:12px}
+#insightDialog .unknown p,#insightDialog .castTip {color:var(--muted)}
+.readFocus {border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+
+.readMatrix {overflow-x:auto;scrollbar-width:thin;position:relative}
+.readMatrix table {width:100%;border-spacing:4px;font-size:12px;table-layout:fixed;min-width:640px}
+.readMatrix th {font-weight:550;color:var(--muted)}
+.readMatrix tr th:first-child {text-align:left;position:sticky;left:0;width:124px;background:var(--surface);overflow:hidden}
+.readMatrix th button {color:var(--ink);white-space:nowrap;min-width:100%;justify-content:flex-start;text-align:left}
+.readMatrix .avatar {width:26px;height:26px;border-radius:8px}
+.readMatrix .score,.selfCell {width:100%;height:33px;font-size:13px;font-weight:630;text-align:center;border-radius:6px}
+.readMatrix td {padding:0}
+.readMatrix .selfCell {width:auto;color:var(--muted);background:var(--side)}
+.readMatrix .score:hover {box-shadow:inset 0 0 0 2px var(--tone)}
+#noteDialog {width:min(640px,96vw)}
+#humanNote {display:flex;flex-direction:column;min-height:0}
+#humanNote section {padding:15px 24px}
+.humanRead {display:grid;grid-template-columns:32px minmax(60px,95px) 84px minmax(70px,1fr);align-items:center;gap:9px;margin:8px 0}
+.humanRead b {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+.humanRead .avatar {width:32px;height:32px;border-radius:9px}
+.castFoot {padding:12px 24px;border-top:1px solid var(--edge);flex:none}
+@media (max-width:900px){
+ .readRows {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .perspectiveTabs .avatar {width:34px;height:34px}
+}
+@media (min-width:631px) and (max-width:740px){
+ #gameView .choices {gap:10px;padding:13px 0 18px}
+ #gameView .choices label,#gameView .choices select {font-size:12px}
+ #gameView .choices select {padding:7px 5px}
+ .readMatrix tr th:first-child {width:100px}
+ .readMatrix table {min-width:558px}
+}
+@media (max-width:630px){
+ #gameView .gameTitle {gap:5px;flex-wrap:wrap}
+ #gameView .lobbyTools button {font-size:12px;gap:5px;padding:5px}
+ .castTabs button {padding:5px 7px;font-size:12px}
+ .castHead,.mindTools,.castFoot {padding:11px 15px}
+ .mindContent,#humanNote section {padding:7px 14px 18px}
+ .readMatrix tr th:first-child {width:97px}
+ .readMatrix th button {gap:3px}
+ .readMatrix .avatar {width:21px;height:21px}
+ .readRow {padding:9px}
+ .observer>small {margin-left:0}
+ .readRows {gap:7px}
+ .mindTools {gap:7px}
+ .humanRead {grid-template-columns:32px minmax(60px,1fr) 84px}
+ .humanRead input:last-child {grid-column:1/-1}
+ .humanRead+.humanRead {padding-top:10px;border-top:1px solid var(--edge)}
+}
+@media (max-width:440px){
+ .gameTitle>div:first-child small {display:none}
+ .readRow .avatar {display:none}
+ .readRow>div:first-child {gap:4px}
+ .readRows {grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .castTabs {min-width:0}
+ .gameSetup .gameRow {gap:5px}
+ #gameView .gameSetup .gameRow button:not(.cta) {padding:6px;font-size:12px;gap:2px}
+}
+@media (max-height:540px) and (orientation:landscape){
+ .castHead {padding:6px 15px}
+}
+
+.observer h3,.readMatrix th button {overflow-wrap:anywhere}
+.readMatrix th button {white-space:normal;max-width:100%;gap:5px}
+#insightDialog :is(button,input):focus-visible,#noteDialog :is(button,textarea,input):focus-visible {outline:2px solid var(--violet);outline-offset:2px}
+@media (pointer:coarse) {
+ :is(#insightDialog,#noteDialog) button {min-block-size:44px}
+ #humanNote input,#humanNote textarea {font-size:1rem}
+ .readMatrix table {min-width:46rem}
+}
+@media (prefers-reduced-motion:reduce) {
+ :is(#insightDialog,#noteDialog) button {transition:none}
+}

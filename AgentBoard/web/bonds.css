@@ -1,0 +1,72 @@
+/* Relationship history uses the role card's tabs and the host's dialog controls. */
+.message .meta:has(.bondMark){flex-wrap:wrap;column-gap:8px;row-gap:2px}
+.message .meta .bondMark{font-size:12px;gap:2px;color:color-mix(in srgb,var(--ink) 40%,var(--muted));padding:3px 6px;min-height:26px}
+.message .meta .bondMark:hover,.message .meta .bondMark:focus-visible{background:var(--soft);color:var(--violet)}
+.gameFoot:has(.bondLaunch){flex-wrap:wrap;gap:6px}
+.gameFoot .bondLaunch{font-size:13px}
+.cardTabs:has([data-section=bonds]){gap:clamp(9px,1.5vw,25px);flex-wrap:wrap;row-gap:0}
+.bondBook,.bondRow,#bondDialog{overflow-wrap:anywhere}
+.bondBook .memoryHead{flex-wrap:wrap}
+.bondBook select,#bondDialog :is(select,textarea){background:var(--bg);color:var(--ink);border:1px solid var(--edge);border-radius:10px;padding:9px 10px;max-width:100%;font-size:14px;line-height:1.5;box-sizing:border-box}
+.bondBook select{max-width:min(100%,240px);cursor:pointer}
+.bondBook .cardHint,#bondDialog p,.bondWitnesses,.bondContext{font-size:13px;line-height:1.65;color:color-mix(in srgb,var(--ink) 36%,var(--muted))}
+.bondHead,.bondTools,.bondNav,.bondTags{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.bondNav{margin:10px 0}
+.bondNav button{gap:6px;padding:8px 12px;font-size:14px;font-weight:600;color:var(--violet);background:var(--soft);border:1px solid transparent}
+.bondNav button:active{border-color:currentColor}
+.bondTags{list-style:none;padding:0;margin:6px 0}
+.bondTags li,.bondEarly{font-size:13px;color:color-mix(in srgb,var(--ink) 60%,var(--muted));background:var(--quiet);border-radius:6px;padding:3px 8px}
+.bondHead strong,.bondHead svg{color:var(--violet)}
+.bondHead small{margin-left:auto;color:color-mix(in srgb,var(--ink) 25%,var(--muted));font-size:12px}
+.bondRow{border-bottom:1px solid var(--edge);padding:19px 0 12px}
+.bondRow[aria-current=true]{background:var(--soft);outline:2px solid var(--accent);outline-offset:-2px;border-radius:12px;padding-inline:12px}
+.bondRow p,#bondDialog blockquote{font-size:15px;line-height:1.72;white-space:pre-wrap;margin:10px 0}
+.bondTools{gap:4px;margin:7px 0 0}
+.bondTools button:first-child{padding-left:0}
+.bondTools span{flex:1}
+.bondTools button{color:var(--violet);font-size:13px;gap:3px;min-height:32px;padding:5px 7px}
+.bondTools [data-bond-forget]{color:#b22f47}
+.dark .bondTools [data-bond-forget],.dark #bondDialog [role=alert]{color:#ff97a3}
+.bondEmpty{display:grid;justify-items:center;gap:12px;margin:44px auto 14px;text-align:center;padding:15px}
+.bondEmpty svg{color:var(--violet)}
+.bondEmpty p{font-size:14px;margin:0;color:color-mix(in srgb,var(--ink) 36%,var(--muted))}
+.bondMore{margin:20px auto;padding:9px 14px;font-size:14px;color:var(--violet)}
+#bondDialog{width:min(92vw,495px);max-height:90dvh;overscroll-behavior:contain}
+#bondDialog .bar button{margin-left:auto}
+.bondContext{margin-top:14px}
+#bondDialog blockquote{max-height:18dvh;overflow:auto;font-size:14px;background:var(--quiet);border-radius:10px;padding:10px 12px}
+#bondDialog label{font-weight:600;display:block;font-size:14px;margin:14px 0 5px}
+#bondDialog label small{font-size:12px;font-weight:400;color:var(--muted)}
+#bondDialog :is(select,textarea){width:100%;display:block;resize:vertical}
+.bondPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#bondDialog .bondPair select{margin-top:5px}
+#bondDialog .bondTagFields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(7rem,100%),1fr));gap:10px;border:0;min-inline-size:0;margin:15px 0 0;padding:0}
+#bondDialog .bondTagFields legend{padding:0;font-weight:600}
+#bondDialog .bondTagFields label{font-size:13px;font-weight:400;min-width:0;margin:5px 0 0}
+#bondDialog .bondTagFields select{margin-top:5px;padding-inline:6px}
+#bondDialog [role=alert]{color:#b22f47;margin-top:8px;font-size:14px}
+#bondDialog .cardActions{margin-top:12px;border-top:1px solid var(--edge)}
+:is(.bondBook,#bondDialog) :is(button,textarea,select):focus-visible,.bondMark:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:560px){
+ .cardTabs:has([data-section=bonds]){justify-content:flex-start;column-gap:13px}
+ .cardTabs:has([data-section=bonds]) button{padding:10px 0}
+ #bondDialog{padding:0 15px 15px}
+ .bondHead small{width:100%;margin-left:0}
+ .bondBook select{width:100%;max-width:100%}
+}
+@media(max-width:390px){
+ .bondPair{grid-template-columns:minmax(0,1fr);gap:0}
+ #bondDialog .bondTagFields{display:block}
+ #bondDialog .bondTagFields label{display:grid;grid-template-columns:minmax(4em,1fr) minmax(0,1.45fr);gap:10px;align-items:center}
+ .cardTabs:has([data-section=bonds]){justify-content:space-between;column-gap:4px}
+ .cardTabs:has([data-section=bonds]) button{font-size:12px;min-height:44px}
+ .cardTabs:has([data-section=bonds]) button span{display:none}
+}
+@media(pointer:coarse){
+ .bondBook select,#bondDialog :is(textarea,select){font-size:16px}
+ .bondBook button,#bondDialog button,#bondDialog select,.bondBook select,.gameFoot .bondLaunch{min-height:44px}
+ .message .meta .bondMark{min-height:36px}
+}
+@media(prefers-reduced-motion:reduce){
+ :is(.bondBook,#bondDialog,.cardTabs,.noteInfo) button,.bondMark,.bondLaunch{transition:none}
+}

@@ -1,0 +1,303 @@
+/* The two tables share the lobby and the networking controls. */
+.gameTiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.gameTile{border-radius:19px;background:var(--surface);border:1px solid var(--edge);min-width:0;overflow:hidden}
+.gameTile.selected{box-shadow:0 0 0 2px var(--violet)}
+.gameTile.portTile.selected{box-shadow:0 0 0 2px #318884}
+.gameTiles .wolfPoster{border-radius:0;display:flex;align-items:center;min-height:202px}
+.gameTiles .wolfPoster>div{padding:21px 25px}
+.gameTiles .wolfPoster h2{font-size:31px;font-weight:720;letter-spacing:2px;margin:2px 0 0}
+.gameTiles .wolfPoster .forest{right:-75px}
+.gameTiles .wolfPoster:after{background:linear-gradient(90deg,#232043 3%,#292650d6 27%,#29265031 62%,transparent 74%)}
+.gameTiles .portTile .wolfPoster{background:#103841}
+.harborArt{position:absolute;z-index:-2;top:0;right:0;width:auto;height:100%;pointer-events:none}
+.gameTiles .harborArt{right:-17px}
+.gameTiles .portTile .wolfPoster:after{background:linear-gradient(90deg,#0b303b 3%,#0b303bd9 28%,#0b303b44 62%,transparent 86%)}
+#gameView .gameTiles .wolfPoster small{font-size:12px;letter-spacing:.6px}
+#gameView .gameTiles .portTile .wolfPoster small{color:#d9ede6}
+#gameView .gameTiles .portTile .wolfPoster p{color:#f7e2b0}
+#gameView .gameTiles .wolfPoster p{margin-bottom:18px}
+#gameView .gameTiles .portTile .wolfPoster button{background:#ffe0a0;color:#2a373a}
+#gameView .gameTiles .portTile .wolfPoster button:hover{background:#fff0ce}
+.gameTile .lobbyTools{padding:10px 12px;justify-content:space-between}
+#gameView .gameTile .lobbyTools button{font-size:13px;color:var(--ink);gap:6px;padding:6px 7px}
+#gameView .gameTile .lobbyTools button svg{color:var(--muted)}
+#gameView .portTile .lobbyTools button:hover{color:#288f84}
+.kindDot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#8a72df}
+.kindDot.portDot{background:#329389}
+#gameView .returnRoom{color:var(--violet);background:var(--soft);font-size:13px}
+.gameSetup{scroll-margin-block-start:14px}
+#gameView .startGame small{max-width:min(100%,560px);line-height:1.7;font-size:12px}
+.portTheme{--accent:#106d65;--violet:#106d65;--soft:#e3f4f0;--quiet:#eff6f5;--edge:#dee9e7;--side:#f6faf9;--bg:#f8fbfb;--muted:#52676c;--ink:#183339;--gold:#956019;--loss:#b45244;background:var(--bg);color:var(--ink)}
+.dark .portTheme{--accent:#207b70;--violet:#7bdacc;--soft:#1b4243;--quiet:#1c3338;--edge:#2a464c;--surface:#15282e;--side:#12242a;--bg:#101f25;--muted:#9db6b7;--ink:#e6f3f0;--gold:#ebbe73;--loss:#ffa89a}
+.portTheme.gameSetup{background:var(--surface)}
+.portSetupInfo{width:100%;padding:9px 12px;border-radius:9px;background:var(--quiet);font-size:13px;color:var(--ink)}
+.portSetupInfo b{color:var(--violet);margin-right:12px}
+.portRoom .gameTop{height:53px}
+.portRoom .roomNet{border-radius:8px}
+.portRoom .controlSide .tableControls small,.portRoom .controlSide .jobList small{color:var(--muted)}
+.portRoom .gameTop>b{padding-left:9px;border-left:1px solid var(--edge)}
+.portRoom .phaseTag{color:var(--violet);font-weight:600}
+.portRoom .gameStage{grid-template-columns:clamp(206px,19vw,264px) minmax(0,1fr) clamp(218px,21vw,310px)}
+.portRoom .gameCenter{background:var(--bg);overflow:auto;scrollbar-width:thin}
+.portRoom #wolfChat{min-height:min(7.5rem,30dvh)}
+.portRoom .playersSide{padding:17px 9px 12px}
+.bidSeats{display:grid;gap:5px}
+#gameView .bidSeat{display:flex;align-items:center;width:100%;min-width:0;text-align:left;justify-content:flex-start;border-radius:12px;padding:9px;gap:10px}
+#gameView .bidSeat.acting,#gameView button.bidSeat:hover{background:var(--soft);color:var(--violet)}
+.bidFace{position:relative;flex:none}
+.bidFace .avatar{height:39px;width:39px;border-radius:12px}
+.bidFace span{position:absolute;left:-4px;bottom:-4px;font-size:10px;font-weight:650;width:17px;height:17px;text-align:center;line-height:15px;background:#153e48;color:white;border:1px solid var(--surface);border-radius:50%}
+.left .bidFace{filter:grayscale(1);opacity:.6}
+.bidSeat strong{margin-left:auto;font-size:17px;display:grid;justify-items:end;font-variant-numeric:tabular-nums}
+#gameView .bidSeat strong small{font-size:10px;color:var(--gold);white-space:nowrap}
+.bidIdentity{display:grid;min-width:0;flex:1}
+.bidIdentity b,.bidIdentity small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bidIdentity b{font-size:13px}
+.bidIdentity .presence{display:inline-block;vertical-align:1px;margin-right:5px}
+.bidIdentity small{font-size:12px;font-weight:400}
+.commission{position:relative;flex:none;isolation:isolate;background:#0a333e;color:#fff;overflow:hidden;padding:13px clamp(16px,4%,36px) 12px}
+.commission .harborArt{right:-14px;height:117%;opacity:.89}
+.commission:after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#0a333e 10%,#0a333ef7 42%,#0a333e0a 86%)}
+.commissionTitle{display:flex;align-items:center;gap:20px}
+#gameView .commissionTitle h3{font-size:20px;letter-spacing:.5px}
+#gameView .commission small{color:#c0dcd9;font-size:11px;letter-spacing:.4px}
+.commissionPool{color:#ffda93;font-size:14px;border-left:1px solid #ffffff35;padding-left:18px}
+.commissionPool b{font-size:29px;font-weight:600}
+.commissionRoles{display:flex;gap:6px;margin:7px 0 3px;flex-wrap:wrap}
+.commissionRoles span{background:#154c54e6;border:1px solid #c0dcd930;border-radius:6px;padding:2px 8px;font-size:12px;white-space:nowrap}
+.commissionRoles span b{margin-left:5px}
+.commissionRoles .bonus{color:#ffe3aa;background:#614827da;border-color:#ffde9e6e}
+.portMe{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:12px;font-weight:600;color:var(--violet);background:var(--soft);padding:6px clamp(16px,4%,36px)}
+.portMe strong{color:var(--gold)}
+#gameView .portMe button{padding:1px 5px;gap:4px}
+#gameView .portMe button:first-of-type{margin-left:auto}
+#gameView .portMe [data-bid-preference]{padding:4px 8px;border:1px solid var(--violet);background:var(--surface);font-size:12px}
+#gameView .portMe [data-bid-preference][aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:white}
+.portMe [data-bid-preference] b{border-left:1px solid currentColor;padding-left:6px;margin-left:2px}
+.portRoom .channelRow{padding:6px 13px}
+#gameView .portRoom .channelRow button{font-size:13px;padding:6px 11px}
+.portRoom .channelRow sup{font-variant-numeric:tabular-nums}
+.portRoom .controlSide{padding:17px 16px}
+.portDesk{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.portDesk b{font-size:16px}
+.portDesk span{font-size:12px;color:var(--muted)}
+.jobList{display:grid;gap:12px;margin:20px 0}
+.jobList div{display:flex;align-items:baseline;gap:9px}
+.jobList b{font-size:12px;padding:2px 6px;white-space:nowrap;background:var(--soft);color:var(--violet);border-radius:5px}
+.jobList small{font-size:12px;line-height:1.65}
+.portRoom .tableControls{gap:9px}
+.portRoom .tableControls small{font-size:12px}
+.portPrivate .wolfBody{color:var(--gold)}
+.portRoom .wolfMsg{padding:7px 0}
+.portRoom .wolfMsg.judge .avatar{width:28px;height:28px;border-radius:9px;margin-left:3px}
+.portRoom .gameMeta b{font-weight:650}
+.portRoom .wolfBody{line-height:1.65}
+.portAction{padding:9px 16px 12px;max-height:47%;overflow:auto;scrollbar-width:thin}
+#gameView .portAction .gameRow b{margin-right:0;font-size:14px}
+#gameView .portAction .gameRow small{margin-right:auto;line-height:1.45;flex:1;min-width:90px;font-size:12px}
+#gameView .portAction .makeNote{font-size:12px;padding:4px 6px;white-space:nowrap}
+#gameView .portAction textarea{font-size:14px;resize:none;min-height:55px}
+.portOptions,.bidGroup,.bidOffer,.bidOffer label{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.portOptions{margin-top:7px;justify-content:space-between}
+#gameView .bidGroup button{font-size:13px;line-height:1.45;border-radius:8px;border:1px solid var(--edge);padding:7px 10px;background:var(--side)}
+#gameView .bidGroup button:hover{color:var(--violet);border-color:var(--violet)}
+#gameView .bidGroup button[aria-pressed=true]{border-color:var(--accent);background:var(--soft);color:var(--violet)}
+#gameView .bidAmount button{min-width:34px;font-variant-numeric:tabular-nums}
+.bidOffer{font-size:13px;gap:10px;width:100%}
+#gameView .bidOffer select{width:auto;max-width:150px;flex:none;padding:6px 10px;font-size:13px}
+#gameView .portAction button.cta{font-size:13px;white-space:nowrap}
+
+#gameView .ledgerArea{padding:12px clamp(12px,3%,24px)}
+.portLedger{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;container-type:inline-size;font-variant-numeric:tabular-nums}
+.replayHead,.replayHead label,.ledgerTabs{display:flex;gap:8px;align-items:center}
+.replayHead{flex-wrap:wrap;justify-content:space-between}
+.replayHead label{min-width:0;font-size:13px;color:var(--muted);white-space:nowrap}
+#gameView #replaySeat{min-width:0;width:12em;max-width:100%;padding:6px 8px}
+#gameView #replaySeat:focus-visible{outline:2px solid var(--violet);outline-offset:2px}
+.ledgerTabs{gap:4px}
+#gameView .ledgerTabs button{white-space:nowrap;min-width:0;flex:1;padding:6px 2px;font-size:13px;gap:2px}
+#gameView .ledgerTabs button[data-ledger-step]{flex:none;padding-inline:8px}
+.ledgerTabs [data-ledger-step="-1"] svg{transform:rotate(180deg)}
+#gameView .ledgerTabs button[aria-pressed=true]{color:white;background:var(--accent)}
+.replayEvents ol{list-style:none;margin:8px 0 0;padding:0}
+.replayEvents li{padding:8px 0 8px 12px;border-left:2px solid var(--edge);position:relative}
+.replayEvents li:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--violet);position:absolute;top:15px;left:-5px}
+.replayEvents li.portPrivate:before{background:var(--gold)}
+#gameView .replayEvents .portPrivate small{color:var(--gold)}
+.replayEvents li div{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.7}
+.replayChange{margin-top:8px;font-size:13px;font-weight:600;color:var(--violet)}
+.bookPage,.standings{background:var(--surface);padding:13px 16px;border-radius:13px;border:1px solid var(--edge)}
+.bookPage h3,.standings h3{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;font-size:15px;gap:6px}
+.bookPage h3 small,.standings h3 small{font-weight:400;font-size:12px}
+#gameView .bookPage h3 small{color:var(--gold)}
+.bookPage p{font-size:12px;margin:5px 0 10px}
+.bookPage p.unitFoot{margin:8px 0 0;font-size:11px}
+.emptyLedger{display:grid;gap:8px;justify-items:center;text-align:center;padding:26px 8px;color:var(--violet)}
+.ledgerRow{display:grid;grid-template-columns:minmax(86px,1.35fr) minmax(70px,1fr) .7fr .7fr .55fr;gap:4px;font-size:13px;align-items:center}
+.ledgerRow.labels{font-size:11px;padding:6px 0;color:var(--muted);white-space:nowrap}
+.ledgerRow>:nth-last-child(-n+2){text-align:right}
+.ledgerItem{padding:10px 0;border-top:1px solid var(--edge)}
+.ledgerMath{font-size:11px;color:var(--muted);margin-top:5px;line-height:1.7}
+.positive{color:var(--violet)}
+.negative{color:var(--loss)}
+.ledgerRow b,.assetRow b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.standings h3{margin-bottom:10px!important}
+.assetRow{display:flex;gap:9px;align-items:center;padding:8px 4px;font-size:13px}
+.assetRow+.assetRow{border-top:1px solid var(--edge)}
+.assetRow .avatar{height:28px;width:28px;border-radius:8px}
+.assetRow>span{width:15px;text-align:center;color:var(--muted)}
+.assetRow strong{min-width:26px;text-align:right;font-size:16px}
+.assetRow b{margin-right:auto}
+#gameView .assetRow small{width:31px;text-align:right}
+#gameView .assetRow small.negative{color:var(--loss)}
+.assetRow.winner,.assetRow.winner>span{color:var(--gold)}
+.balanceTrail{width:76px;height:24px;color:var(--violet)}
+@container (max-width: 29rem){
+ .ledgerTabs [data-ledger-step] span{display:none}
+ #gameView .ledgerTabs button[data-ledger-step]{flex:1;padding-inline:2px}
+ .replayHead label{flex:1;justify-content:flex-end}
+ #gameView #replaySeat{width:10em}
+}
+@container (max-width: 19rem){
+ .replayHead label{flex-wrap:wrap}
+ #gameView #replaySeat{width:8em}
+ .ledgerTabs{gap:2px}
+ .ledgerRow{overflow-wrap:anywhere}
+}
+@media(pointer:coarse){
+ #gameView .ledgerTabs button,#gameView #replaySeat,#gameView .portMe [data-bid-preference]{min-height:44px}
+ #gameView #replaySeat{font-size:16px}
+}
+/* All turn controls remain usable on the same screen on narrow tablets. */
+@media(max-width:980px){
+ .portRoom .gameStage{grid-template-columns:208px minmax(0,1fr)}
+ .portRoom .playersSide{padding:13px 7px}
+ #gameView .bidSeat{padding:7px 6px;gap:8px}
+ .bidFace .avatar{height:34px;width:34px;border-radius:10px}
+ .portRoom .tableControls{padding-top:12px}
+ .portRoom .tableControls small{font-size:11px}
+ .gameTiles{gap:13px}
+ .gameTiles .wolfPoster{min-height:184px}
+ .gameTiles .wolfPoster>div{padding:17px 20px}
+ .gameTiles .wolfPoster .forest{right:-85px}
+ .gameTiles .harborArt{right:-24px}
+ .gameTiles .lobbyTools{padding:8px 9px}
+ .gameTiles .wolfPoster h2{font-size:29px}
+ .gameTiles .wolfPoster p{font-size:13px}
+ .gameTiles .lobbyTools button{white-space:nowrap}
+}
+@media(min-width:621px) and (max-width:810px){
+ .gameTiles .wolfPoster .forest{right:-91px}
+ .gameTiles .harborArt{right:-42px}
+ .gameTiles .lobbyTools button svg{display:none}
+ #gameView .gameTile .lobbyTools button{font-size:12px;padding:4px}
+ .gameTiles .wolfPoster>div{padding:18px 16px}
+}
+@media(max-width:740px){
+ .portRoom .gameTop{height:46px}
+ .portRoom .gameTop>b{padding-left:5px}
+ .portRoom .playersSide{padding:12px 14px}
+ .portRoom .bidSeats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #gameView .bidSeat{padding:10px 9px;border:1px solid var(--edge);border-radius:12px}
+ .bidFace .avatar{height:41px;width:41px}
+ .portRoom .tableControls{max-width:530px;margin:16px auto;gap:10px}
+ .portRoom .tableControls small{font-size:12px}
+ .portRoom .mobileControls{margin:12px 0}
+ .portAction{padding:9px 14px}
+ .commission{padding:11px 16px}
+ .commissionTitle h3{font-size:18px}
+}
+@media(max-width:620px){
+ .gameTiles{grid-template-columns:1fr;gap:12px}
+ .gameTiles .wolfPoster{min-height:150px}
+ .gameTiles .wolfPoster .forest{right:-59px}
+ .gameTiles .wolfPoster>div{padding:14px 19px}
+ .gameTiles .wolfPoster h2{font-size:25px}
+ #gameView .gameTiles .wolfPoster p{margin-bottom:11px;font-size:12px}
+ #gameView .gameTiles .wolfPoster button{padding:7px 11px;font-size:13px}
+ .gameTiles .lobbyTools{padding:5px 12px}
+ .gameTiles .harborArt{right:-8px}
+ .gameSetup .choices label{font-size:12px}
+ .portSetupInfo{font-size:12px;padding:7px 9px}
+ #gameView .portRoom .channelRow button{font-size:12px;padding:6px 8px}
+ .commission .harborArt{right:-54px}
+ .commissionTitle{gap:12px}
+ #gameView .commissionTitle h3{font-size:17px}
+ .commissionPool{padding-left:10px}
+ .commissionPool b{font-size:23px}
+ .commissionRoles{gap:4px}
+ .commissionRoles span{font-size:11px;padding:2px 6px}
+ .commissionRoles span b{margin-left:1px}
+ .portMe{padding:5px 12px;gap:5px;font-size:11px}
+ .portAction{padding:8px 11px}
+ .portRoom .gameTop .phaseTag{font-size:11px}
+ .portOptions,.bidGroup{gap:5px}
+ #gameView .bidGroup button{font-size:12px;padding:6px 9px}
+ .bookPage,.standings{padding:11px}
+ .ledgerRow{font-size:12px;grid-template-columns:minmax(62px,1.3fr) minmax(58px,1fr) .7fr .68fr .5fr}
+ .assetRow{gap:6px}
+ .portRoom .gameFoot b{width:100%}
+ .portRoom .gameFoot{padding:10px;gap:4px}
+ .portRoom .gameFoot button{font-size:12px}
+}
+@media(max-width:510px){
+ .portRoom .bidSeats{grid-template-columns:1fr}
+ #gameView .bidSeat{padding:6px 10px}
+ .bidFace .avatar{height:34px;width:34px}
+ .portRoom .gameTop .phaseTag{max-width:64px;text-align:center}
+ .portRoom .gameTop>b{font-size:12px}
+}
+@media(max-height:690px){
+ .portRoom .gameTop{height:42px}
+ .commission{padding:6px 14px}
+ .commissionRoles{margin:4px 0}
+ .commission>small{display:none}
+ .portRoom .portMe{padding-top:3px;padding-bottom:3px}
+ .portRoom .channelRow{padding-top:3px;padding-bottom:3px}
+ .portRoom .gameTop,.portRoom .commission{flex-shrink:0}
+}
+
+/* A short landscape display has room beside the transcript for the full action form. */
+@media (min-width:560px) and (max-height:570px){
+ .gaming{--head:44px}
+ .gaming header{padding-bottom:0}
+ .gaming header nav{position:static;width:auto;flex:auto;height:100%;justify-content:center}
+ .gaming header #brand{font-size:0;gap:0;width:auto;padding-left:12px}
+ .portRoom .gameStage{display:flex;flex-direction:column}
+ .portRoom .seatToggle{display:inline-flex}
+ .portRoom .gameStage:not(.showSeats) .playersSide,.portRoom .showSeats .gameCenter,.portRoom .controlSide{display:none}
+ .portRoom .playersSide,.portRoom .gameCenter{height:100%}
+ .portRoom .mobileControls{display:block;max-width:510px;margin:auto}
+ .portRoom .bidSeats{grid-template-columns:repeat(auto-fit,minmax(175px,1fr))}
+ .portRoom .gameCenter:has(.portAction){
+   display:grid;grid-template-columns:minmax(0,1fr) minmax(258px,39%);
+   grid-template-rows:auto auto auto minmax(80px,1fr)
+ }
+ .portRoom .portAction{grid-column:2;grid-row:1/5;max-height:100%;min-height:0;border-top:none;border-left:1px solid var(--edge);padding:10px}
+ .portRoom #wolfChat{min-height:80px;padding:6px 12px}
+ .portRoom .commission{padding:5px 12px}
+ .portRoom .commissionTitle{gap:10px;flex-wrap:wrap}
+ .portRoom .commissionTitle>div:first-child{display:flex;align-items:center;gap:9px;flex-wrap:wrap;row-gap:0}
+ #gameView .portRoom .commissionTitle h3{font-size:16px}
+ .portRoom .commissionPool{padding-left:9px}
+ .portRoom .commissionPool b{font-size:18px}
+ .portRoom .commissionRoles{gap:3px;margin:3px 0}
+ .portRoom .commissionRoles span{padding:2px 5px;font-size:11px}
+ .portRoom .commissionRoles span b{margin-left:1px}
+ .portRoom .portMe{padding-inline:10px;gap:4px}
+ #gameView .portRoom .bidGroup button{padding:6px 8px}
+}
+@media(max-width:559px) and (max-height:680px){
+ .portRoom .portAction{max-height:none}
+ .portRoom #wolfChat{min-height:8rem}
+}
+@media (pointer:coarse), (max-width:740px) and (min-height:690px) {
+ #gameView .portRoom .bidGroup button,#gameView .portRoom .cta,.portRoom .tableControls button,
+ #gameView .portRoom .channelRow button,#gameView .portRoom .gameTop button{min-height:44px}
+ #gameView .portRoom .bidAmount button{min-width:44px}
+ #gameView .portRoom .makeNote,#gameView .portRoom .portMe button{min-height:36px}
+ #gameView .portAction select,#gameView .portAction textarea{font-size:16px}
+ .portRoom .portAction{padding-bottom:max(10px,env(safe-area-inset-bottom))}
+}
+#gameView #wolfChat:focus-visible{outline:2px solid var(--violet);outline-offset:-2px}
+@media(prefers-reduced-motion:reduce){#gameView button{transition:none}}

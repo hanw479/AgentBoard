@@ -1,0 +1,54 @@
+# Campaign databases, transient journals and interprocess locks
+*.campaigns/
+
+# Installed adapters, accounts, restored workspaces and exports stay on the host.
+/local_addons/
+# Restoring old backups can bring back portraits and retired table artwork.
+/web/crew/
+/web/wolf/
+/web/millions/
+/web/beacon/
+/web/*.png
+/web/*.jpg
+/web/*.jpeg
+/web/*.webp
+**/backups/
+**/restores/
+**/exports/
+**/logs/
+*.json
+*.jsonl
+*.ndjson
+# Explicitly reviewed, non-secret fixtures and bundled reference data.
+!/openai.example.json
+!/memory_baseline.json
+!/pf_data/aliases.json
+!/pf_data/core.json
+!/pf_data/packs.json
+!/pf_data/queries.json
+!/pf_sources/golarion.json
+!/pf_sources/harbor.json
+!/trpg_library/catalog.json
+!/trpg_library/private/bargain.json
+!/trpg_library/private/dream.json
+!/trpg_library/private/dunmoor.json
+!/trpg_library/private/flood.json
+!/trpg_library/private/landing.json
+!/trpg_library/private/laurel.json
+!/trpg_library/private/night.json
+!/trpg_library/private/quapilon.json
+!/trpg_library/private/references.json
+!/trpg_library/private/sources.json
+!/trpg_library/public/bargain.json
+!/trpg_library/public/dream.json
+!/trpg_library/public/dunmoor.json
+!/trpg_library/public/flood.json
+!/trpg_library/public/landing.json
+!/trpg_library/public/laurel.json
+!/trpg_library/public/night.json
+!/trpg_library/public/quapilon.json
+!/trpg_library/public/shan.json
+!/trpg_library/public/xuan.json
+# No member archive should be included, even below a bundled data directory.
+profiles*
+!/profiles.example.json

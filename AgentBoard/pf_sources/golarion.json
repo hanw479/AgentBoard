@@ -1,0 +1,482 @@
+{
+  "version": "1.0",
+  "world_id": "golarion",
+  "source": "Golarion_PF2e_Worldbook.json",
+  "sha256": "e46c0a2138b542ae2ccdc62063928f1992a4c8bb6d4f2d9c8e17851d06a4c646",
+  "rules_source": "ad8e25406dea8447ffe2503ec869919a17e3f736",
+  "geography_source": "3326bf50a2bad54013e511becf8512d2acb0fa5e",
+  "license": "本机非商业参考。地名与设定归 Paizo，条目为简写，规则引用不授予角色能力。",
+  "entries": [
+    {
+      "id": "golarion:lore:golarion",
+      "title": "格拉里昂｜Golarion",
+      "keywords": [
+        "Golarion",
+        "格拉里昂",
+        "哥拉瑞昂"
+      ],
+      "text": "失落预兆时代的格拉里昂，预言失去往日的把握。冒险者自己的选择可能改变历史。",
+      "sources": [
+        "https://store.paizo.com/pathfinder-lost-omens-world-guide/",
+        "https://lorespire.paizo.com/tiki-index.php?page=Guide-to-Organized-Play%3A-Pathfinder-Society---Second-Edition"
+      ],
+      "references": [],
+      "original_id": 0,
+      "source_hash": "9fd509b95a77bdbecc9a1170b7700ce48544b3bb438049799c46d93c71961d7d"
+    },
+    {
+      "id": "golarion:lore:inner-sea",
+      "title": "内海地区｜Inner Sea",
+      "keywords": [
+        "Inner Sea",
+        "内海地区",
+        "内海区域"
+      ],
+      "text": "内海周围的十个大区有各自的信仰与风俗。先查清目的地，再为旅行准备行装。",
+      "sources": [
+        "https://store.paizo.com/pathfinder-lost-omens-world-guide/",
+        "https://paizo.com/blog/we-should-travel-by-map"
+      ],
+      "references": [],
+      "original_id": 1,
+      "source_hash": "cfe205daa6c90d510eddbbc3dcf785582c1a1d71bebb3a92b967ac3f907d1b24"
+    },
+    {
+      "id": "golarion:lore:absalom",
+      "title": "阿布萨洛姆与星石岛｜Absalom and Starstone Isle",
+      "keywords": [
+        "Absalom",
+        "Starstone Isle",
+        "阿布萨洛姆",
+        "星石岛"
+      ],
+      "text": "科托斯岛又名星石岛。阿布萨洛姆的星石大教堂和探险家协会总会，为初到港区的人指明方向。",
+      "sources": [
+        "https://paizo.com/blog/we-should-travel-by-map",
+        "https://paizo.com/blog/city-at-the-center-of-the-world",
+        "https://lorespire.paizo.com/tiki-index.php?page=Guide-to-Organized-Play%3A-Pathfinder-Society---Second-Edition"
+      ],
+      "references": [
+        {
+          "stable_id": "pf2e:backgrounds:j9v38iHA0sVy59SR",
+          "edition": false,
+          "kind": "background",
+          "name": "Pathfinder Hopeful"
+        },
+        {
+          "stable_id": "pf2e:feats:QnB5ArlO4wlRXQ2E",
+          "edition": false,
+          "kind": "feat",
+          "name": "Pathfinder Agent Dedication"
+        },
+        {
+          "stable_id": "pf2e:equipment:hyMbJb2MRF5beIaU",
+          "edition": false,
+          "kind": "equipment",
+          "name": "Archaic Wayfinder"
+        }
+      ],
+      "original_id": 2,
+      "source_hash": "9d90a4f6097bc551f56e7b69dd718aeb18524d2d0a36d5881490111e1a81b909"
+    },
+    {
+      "id": "golarion:lore:broken-lands",
+      "title": "破碎之地｜Broken Lands",
+      "keywords": [
+        "Broken Lands",
+        "River Kingdoms",
+        "Brevoy",
+        "Numeria",
+        "Sarkoris Scar",
+        "Mendev",
+        "破碎之地",
+        "河国",
+        "布雷沃伊",
+        "萨科里斯"
+      ],
+      "text": "河国、布雷沃伊与努梅里亚一带的边界不断变化，灾后遗迹和古代技术吸引着调查者。",
+      "sources": [
+        "https://paizo.com/blog/we-should-travel-by-map"
+      ],
+      "references": [
+        {
+          "stable_id": "pf2e:backgrounds:khGFmnQMBYmz2ONR",
+          "edition": false,
+          "kind": "background",
+          "name": "Sarkorian Reclaimer"
+        },
+        {
+          "stable_id": "pf2e:feats:pI97a5xSg4LbBY1g",
+          "edition": true,
+          "kind": "feat",
+          "name": "Aldori Duelist Dedication"
+        },
+        {
+          "stable_id": "pf2e:equipment:iSceAVMkVv1uKK7t",
+          "edition": true,
+          "kind": "weapon",
+          "name": "Aldori Dueling Sword"
+        }
+      ],
+      "original_id": 3,
+      "source_hash": "162726e371b556b6393cbac0914a5afc656e55b49657beafd60c094343138dad"
+    },
+    {
+      "id": "golarion:lore:eye-of-dread",
+      "title": "恐惧之眼｜Eye of Dread",
+      "keywords": [
+        "Eye of Dread",
+        "Lastwall",
+        "Ustalav",
+        "Belkzen",
+        "Oprak",
+        "Whispering Tyrant",
+        "Tar-Baphon",
+        "恐惧之眼",
+        "最后之墙",
+        "低语暴君"
+      ],
+      "text": "低语暴君带来的战争改变了最后之墙。身在边境的居民还要面对重建和迁徙。",
+      "sources": [
+        "https://paizo.com/blog/we-should-travel-by-map"
+      ],
+      "references": [
+        {
+          "stable_id": "pf2e:feats:bWYnjNa2RknMoibg",
+          "edition": false,
+          "kind": "feat",
+          "name": "Lastwall Sentry Dedication"
+        },
+        {
+          "stable_id": "pf2e:backgrounds:WueM94C9JXk10jPd",
+          "edition": false,
+          "kind": "background",
+          "name": "Onyx Trader"
+        }
+      ],
+      "original_id": 4,
+      "source_hash": "4348de5717c2b426600dd52043cc21a3ddbc1dbf41902dcfad749a7e249145ae"
+    },
+    {
+      "id": "golarion:lore:golden-road",
+      "title": "黄金之路｜Golden Road",
+      "keywords": [
+        "Golden Road",
+        "Osirion",
+        "Katapesh",
+        "Thuvia",
+        "Qadira",
+        "Rahadoum",
+        "黄金之路",
+        "奥西里昂",
+        "卡塔佩什",
+        "图维亚"
+      ],
+      "text": "沿黄金之路往来的是商队和考察遗迹的旅人。图维亚的太阳兰灵药是远近闻名的珍品。",
+      "sources": [
+        "https://paizo.com/blog/we-should-travel-by-map"
+      ],
+      "references": [
+        {
+          "stable_id": "pf2e:backgrounds:I0vuIFypx8ADSJQC",
+          "edition": false,
+          "kind": "background",
+          "name": "Black Market Smuggler"
+        },
+        {
+          "stable_id": "pf2e:feats:c4ao7b2T92fiM8jR",
+          "edition": false,
+          "kind": "feat",
+          "name": "Living Monolith Dedication"
+        },
+        {
+          "stable_id": "pf2e:equipment:P9dhnMcr3lbHBn2E",
+          "edition": false,
+          "kind": "consumable",
+          "name": "Sun Orchid Elixir"
+        },
+        {
+          "stable_id": "pf2e:feats:tnzZvaJ97t0N9g6y",
+          "edition": true,
+          "kind": "feat",
+          "name": "Godless Healing"
+        }
+      ],
+      "original_id": 5,
+      "source_hash": "3a19c3262b9d9403d50074f19c494dc750ce5f7834fa00d564e2e4bf2d78444b"
+    },
+    {
+      "id": "golarion:lore:high-seas",
+      "title": "公海｜High Seas",
+      "keywords": [
+        "High Seas",
+        "Shackles",
+        "Hermea",
+        "公海",
+        "镣铐群岛",
+        "赫尔梅亚"
+      ],
+      "text": "公海的港口经由群岛航线相连。驶入镣铐群岛的船长要提防海盗。",
+      "sources": [
+        "https://paizo.com/blog/the-high-seas"
+      ],
+      "references": [
+        {
+          "stable_id": "pf2e:feats:UuPZ7drPBnSmI8Eo",
+          "edition": true,
+          "kind": "feat",
+          "name": "Red Mantis Assassin Dedication"
+        }
+      ],
+      "original_id": 6,
+      "source_hash": "76c591b7c22ecf89980881502e8632106c2519938dd950c76f728d96789d518a"
+    },
+    {
+      "id": "golarion:lore:impossible-lands",
+      "title": "不可能之地｜Impossible Lands",
+      "keywords": [
+        "Impossible Lands",
+        "Geb",
+        "Nex",
+        "Jalmeray",
+        "Mana Wastes",
+        "Alkenstar",
+        "不可能之地",
+        "格布",
+        "奈克斯",
+        "玛那荒地"
+      ],
+      "text": "格布与奈克斯之间的战争给玛那荒地留下了魔法伤痕。地方传统关乎求学门路。",
+      "sources": [
+        "https://paizo.com/blog/the-impossible-lands"
+      ],
+      "references": [
+        {
+          "stable_id": "pf2e:feats:eHjqNXgylSuvA887",
+          "edition": false,
+          "kind": "feat",
+          "name": "Student of Perfection Dedication"
+        },
+        {
+          "stable_id": "pf2e:feats:OtV7esAwza1U6Kwr",
+          "edition": false,
+          "kind": "feat",
+          "name": "Eye of the Arclords"
+        }
+      ],
+      "original_id": 7,
+      "source_hash": "ef2a5fc60f6489ccbe52d00389b5200fc103971c661a422a31dd57eb8a5483d5"
+    },
+    {
+      "id": "golarion:lore:mwangi",
+      "title": "姆万吉荒野｜Mwangi Expanse",
+      "keywords": [
+        "Mwangi Expanse",
+        "Nantambu",
+        "Magaambya",
+        "Mzali",
+        "Bloodcove",
+        "Vidrian",
+        "Jatembe",
+        "姆万吉",
+        "玛伽姆比亚"
+      ],
+      "text": "姆万吉的城邦与荒野相邻，南坦布的玛伽姆比亚学院吸引着不同出身的施法者。",
+      "sources": [
+        "https://paizo.com/blog/the-mwangi-expanse"
+      ],
+      "references": [
+        {
+          "stable_id": "pf2e:feats:5FOqVC9Q0eEKEf3w",
+          "edition": false,
+          "kind": "feat",
+          "name": "Magic Warrior Dedication"
+        }
+      ],
+      "original_id": 8,
+      "source_hash": "e08f35802e56c6dcc0808a5407aaca10de2504074e1396c3fe6ecba14c998d07"
+    },
+    {
+      "id": "golarion:lore:old-cheliax",
+      "title": "旧切利亚克斯｜Old Cheliax",
+      "keywords": [
+        "Old Cheliax",
+        "Cheliax",
+        "Nidal",
+        "Thrune",
+        "Hellknight",
+        "Bellflower Network",
+        "Firebrands",
+        "旧切利亚克斯",
+        "切利亚克斯",
+        "地狱骑士"
+      ],
+      "text": "地狱骑士、王朝与反抗组织各有立场。旧切利亚克斯的地名不能替一个人表明效忠对象。",
+      "sources": [
+        "https://paizo.com/blog/old-cheliax"
+      ],
+      "references": [
+        {
+          "stable_id": "pf2e:feats:qhs0mWbaLKsdckZX",
+          "edition": true,
+          "kind": "feat",
+          "name": "Hellknight Dedication"
+        }
+      ],
+      "original_id": 9,
+      "source_hash": "97b6765091a50af90dd8096cc405084e94094045b4cfddc68a62051664d5e604"
+    },
+    {
+      "id": "golarion:lore:saga-lands",
+      "title": "传奇之地｜Saga Lands",
+      "keywords": [
+        "Saga Lands",
+        "New Thassilon",
+        "Irrisen",
+        "Varisia",
+        "Linnorm Kings",
+        "Realm of the Mammoth Lords",
+        "传奇之地",
+        "新塔西伦",
+        "伊瑞森"
+      ],
+      "text": "新塔西伦、伊瑞森与瓦瑞西亚留有不同时代的秘法遗迹，来访者能在此追索符文的来历。",
+      "sources": [
+        "https://paizo.com/blog/we-should-travel-by-map"
+      ],
+      "references": [
+        {
+          "stable_id": "pf2e:backgrounds:su8y75pGMVTUsNHK",
+          "edition": false,
+          "kind": "background",
+          "name": "Thassilonian Traveler"
+        },
+        {
+          "stable_id": "pf2e:backgrounds:76RK9WizWYdyhMy5",
+          "edition": false,
+          "kind": "background",
+          "name": "Mammoth Speaker"
+        },
+        {
+          "stable_id": "pf2e:feats:luKAFJAvdbAgEwV7",
+          "edition": false,
+          "kind": "feat",
+          "name": "Runescarred Dedication"
+        }
+      ],
+      "original_id": 10,
+      "source_hash": "c27df65d36360787fb8e3da07077a501793d236d717912fa5de6941c2c0f4f86"
+    },
+    {
+      "id": "golarion:lore:shining-kingdoms",
+      "title": "光辉诸国｜Shining Kingdoms",
+      "keywords": [
+        "Shining Kingdoms",
+        "Druma",
+        "Kyonin",
+        "Five Kings Mountains",
+        "Galt",
+        "Andoran",
+        "Taldor",
+        "Verduran Forest",
+        "光辉诸国",
+        "塔尔多",
+        "安多兰",
+        "五王山"
+      ],
+      "text": "从塔尔多的宫廷到五王山的矮人居民点，光辉诸国的往来横跨山地与森林。",
+      "sources": [
+        "https://paizo.com/blog/we-should-travel-by-map"
+      ],
+      "references": [
+        {
+          "stable_id": "pf2e:backgrounds:R1v4gUu8oRMoOASM",
+          "edition": false,
+          "kind": "background",
+          "name": "Wildwood Local"
+        },
+        {
+          "stable_id": "pf2e:backgrounds:PhqUBXLLkVXb6oUE",
+          "edition": false,
+          "kind": "background",
+          "name": "Taldan Schemer"
+        },
+        {
+          "stable_id": "pf2e:feats:zNxbsYgQgPVxdTLV",
+          "edition": true,
+          "kind": "feat",
+          "name": "Lion Blade Dedication"
+        }
+      ],
+      "original_id": 11,
+      "source_hash": "ad5321dd2b6be8ee2407a664b682782556a86c0d71920664de9a51252e35cb39"
+    },
+    {
+      "id": "golarion:lore:pathfinder-society",
+      "title": "探险家协会｜Pathfinder Society",
+      "keywords": [
+        "Pathfinder Society",
+        "探险家协会",
+        "寻路者协会",
+        "探路者协会"
+      ],
+      "text": "探险家协会以阿布萨洛姆为中心，组织实地探索、学术研究与记录。接受委托不等于获得会籍。",
+      "sources": [
+        "https://lorespire.paizo.com/tiki-index.php?page=Guide-to-Organized-Play%3A-Pathfinder-Society---Second-Edition"
+      ],
+      "references": [
+        {
+          "stable_id": "pf2e:feats:QnB5ArlO4wlRXQ2E",
+          "edition": false,
+          "kind": "feat",
+          "name": "Pathfinder Agent Dedication"
+        },
+        {
+          "stable_id": "pf2e:backgrounds:j9v38iHA0sVy59SR",
+          "edition": false,
+          "kind": "background",
+          "name": "Pathfinder Hopeful"
+        }
+      ],
+      "original_id": 12,
+      "source_hash": "feaaf99f22f4c305a76e98a8ccc9a75b4c01b3550030846a75023db1254efde4"
+    },
+    {
+      "id": "golarion:lore:world-map",
+      "title": "地图与地理索引｜Map index",
+      "keywords": [
+        "Golarion map",
+        "格拉里昂地图",
+        "地理索引",
+        "旅行路线"
+      ],
+      "text": "城市和地点的坐标用于查找位置。通行条件、遭遇和耗时由本次战役另行记录。",
+      "sources": [
+        "https://github.com/pf-wikis/mapping/tree/3326bf50a2bad54013e511becf8512d2acb0fa5e/sources",
+        "https://github.com/pf-wikis/mapping"
+      ],
+      "references": [],
+      "original_id": 13,
+      "source_hash": "476d812172a80478d7d2629d53f30d17dac254b2d0f01a4c48fb0f1bcfde9764"
+    },
+    {
+      "id": "golarion:lore:rules-layer",
+      "title": "PF2e 规则库｜Rules catalog",
+      "keywords": [
+        "PF2e",
+        "Pathfinder 2e",
+        "PF2规则",
+        "构筑检索",
+        "法术规则",
+        "专长规则"
+      ],
+      "text": "世界书中的职业、专长与法术是参考索引，构筑资格和可执行动作由规则引擎另行核验。",
+      "sources": [
+        "https://github.com/foundryvtt/pf2e/tree/ad8e25406dea8447ffe2503ec869919a17e3f736/packs/pf2e"
+      ],
+      "references": [],
+      "original_id": 14,
+      "source_hash": "f1324b419b794c0729b15bbad8e8252cfbf89887f37cc6d34930790b83b3bea9"
+    }
+  ]
+}

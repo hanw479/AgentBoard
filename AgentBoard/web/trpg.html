@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <title>轻量跑团 · AgentBoard</title>
+ <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%237156ec'/%3E%3Cpath fill='white' d='M6 11h3V8h14v3h3v11h-3v3h-3v-3H9v-2H6Z'/%3E%3Cpath fill='%237156ec' d='M11 13h3v5h-3zm7 0h3v5h-3z'/%3E%3C/svg%3E">
+ <link rel="stylesheet" href="/trpg.css">
+ <script src="/trpg.js" defer></script>
+</head>
+<body>
+ <header><div class="top">
+  <a href="#home" class="brand" aria-label="AgentBoard 战役首页">
+   <svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#7156ec"/><path d="M6 11h3V8h14v3h3v11h-3v3h-3v-3H9v-2H6Z" fill="white"/><path d="M11 13h3v5h-3zm7 0h3v5h-3z" fill="#7156ec"/></svg>
+   <span>AgentBoard</span>
+  </a>
+  <a href="/#games" id="back">游戏大厅</a>
+  <div class="topTools">
+   <button type="button" data-do="rules">玩法说明</button>
+   <button type="button" id="theme" data-do="theme" aria-label="切换深色模式">◐</button>
+  </div>
+ </div></header>
+ <main id="app" tabindex="-1"><p class="loading" role="status">正在读取本机战役…</p></main>
+ <dialog id="modal" aria-labelledby="dialogTitle"></dialog>
+ <div id="notice" role="status" aria-live="polite" hidden></div>
+ <div id="feedback" class="reader" aria-live="polite"></div>
+</body>
+</html>

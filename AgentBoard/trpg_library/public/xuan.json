@@ -1,0 +1,272 @@
+{
+  "id": "xuan",
+  "title": "玄精道修行常识",
+  "visibility": "public",
+  "entries": [
+    {
+      "id": "xuan-1",
+      "name": "玄精",
+      "keywords": [
+        "玄精",
+        "万物本原"
+      ],
+      "text": "在这套修仙说里，万象追溯到玄，能自觉思考的一面称为精。同一件事可沿物与心两路查验。",
+      "section": "0.1",
+      "source_url": "https://github.com/aihaili/xin-xiuxian-worldbuilding/blob/main/世界观设定.md"
+    },
+    {
+      "id": "xuan-2",
+      "name": "大道",
+      "keywords": [
+        "大道法则",
+        "证大道",
+        "宇宙法则",
+        "修行之道"
+      ],
+      "text": "门人把支撑整个宇宙的根本秩序叫作大道。医理、星算等具体学问各有适用的地方，争的是谁能解释眼前这件事。",
+      "section": "0.2",
+      "source_url": "https://github.com/aihaili/xin-xiuxian-worldbuilding/blob/main/世界观设定.md"
+    },
+    {
+      "id": "xuan-3",
+      "name": "示现",
+      "keywords": [
+        "示现",
+        "仙人显形"
+      ],
+      "text": "同一位仙人出现在不同人眼前，形貌可能大相径庭。画师和听众各自能理解什么，影响他们记住的仙相。",
+      "section": "0.7",
+      "source_url": "https://github.com/aihaili/xin-xiuxian-worldbuilding/blob/main/世界观设定.md"
+    },
+    {
+      "id": "xuan-4",
+      "name": "认知负荷",
+      "keywords": [
+        "认知负荷",
+        "推演过度",
+        "过载"
+      ],
+      "text": "同时维系的法则越多，修士分给眼前琐事的心力就越少。能察觉满城雨声的人，也可能听不清桌边一句耳语。",
+      "section": "2.2",
+      "source_url": "https://github.com/aihaili/xin-xiuxian-worldbuilding/blob/main/世界观设定.md"
+    },
+    {
+      "id": "xuan-5",
+      "name": "观我境",
+      "keywords": [
+        "观我境",
+        "观我"
+      ],
+      "text": "初学者从自己的感情和身体着手。大惊时仍能察觉一念如何生起，是比背熟心法更可靠的进步标志。",
+      "section": "3.1",
+      "source_url": "https://github.com/aihaili/xin-xiuxian-worldbuilding/blob/main/世界观设定.md"
+    },
+    {
+      "id": "xuan-6",
+      "name": "观物境",
+      "keywords": [
+        "观物境",
+        "观物"
+      ],
+      "text": "修士顺应日常可见的规律借势行术。擅唤雨的人依旧在意季节、云量和风向。",
+      "section": "3.1",
+      "source_url": "https://github.com/aihaili/xin-xiuxian-worldbuilding/blob/main/世界观设定.md"
+    },
+    {
+      "id": "xuan-7",
+      "name": "观空境",
+      "keywords": [
+        "观空境",
+        "观空"
+      ],
+      "text": "修到这一层才有机会在很小的范围触动法则。出了自己的作用范围，旁人仍可用寻常办法检验结果。",
+      "section": "3.1",
+      "source_url": "https://github.com/aihaili/xin-xiuxian-worldbuilding/blob/main/世界观设定.md"
+    },
+    {
+      "id": "xuan-8",
+      "name": "斗法",
+      "keywords": [
+        "斗法",
+        "证伪",
+        "论道"
+      ],
+      "text": "一件双方都承认、其中一方却解释不了的事实，足以让高阶修士动摇。地摊上也可能发生一场真正的斗法。",
+      "section": "4.4",
+      "source_url": "https://github.com/aihaili/xin-xiuxian-worldbuilding/blob/main/世界观设定.md"
+    },
+    {
+      "id": "xuan-9",
+      "name": "丹师",
+      "keywords": [
+        "丹师",
+        "服丹",
+        "记忆丹"
+      ],
+      "text": "丹师把领会某种道理的经历留在药里。服丹者若根本无法接受那一刻的心境，反会受累。",
+      "section": "5.1",
+      "source_url": "https://github.com/aihaili/xin-xiuxian-worldbuilding/blob/main/世界观设定.md"
+    },
+    {
+      "id": "xuan-10",
+      "name": "法宝",
+      "keywords": [
+        "法宝",
+        "铸剑师",
+        "法则印记"
+      ],
+      "text": "器物的力量与制作者当时领会的法则相连。继承一件法宝与弄懂主人为何造它，是两回事。",
+      "section": "5.2",
+      "source_url": "https://github.com/aihaili/xin-xiuxian-worldbuilding/blob/main/世界观设定.md"
+    },
+    {
+      "id": "xuan-11",
+      "name": "道域",
+      "keywords": [
+        "道域",
+        "越界",
+        "客域"
+      ],
+      "text": "进入旁人的道域，来者得弄清当地的秩序。携带自己的信物只能帮人辨认差异，不能凭信物改写整片天地。",
+      "section": "6.3",
+      "source_url": "https://github.com/aihaili/xin-xiuxian-worldbuilding/blob/main/世界观设定.md"
+    },
+    {
+      "id": "xuan-12",
+      "name": "共振",
+      "keywords": [
+        "共振",
+        "同频",
+        "传承"
+      ],
+      "text": "两人对一件事有足够接近的体会，才容易分享对方的道域。同门的歌诀、身段和礼数都能帮助找回这种状态。",
+      "section": "6.6",
+      "source_url": "https://github.com/aihaili/xin-xiuxian-worldbuilding/blob/main/世界观设定.md"
+    },
+    {
+      "id": "xuan-13",
+      "name": "梦境",
+      "keywords": [
+        "梦境",
+        "托梦",
+        "共梦"
+      ],
+      "text": "梦景可能由旧记忆拼成，可能来自另一个人的道域，也可能是修行者的遥远回响。奇异景象本身不足以作证。",
+      "section": "6.7",
+      "source_url": "https://github.com/aihaili/xin-xiuxian-worldbuilding/blob/main/世界观设定.md"
+    },
+    {
+      "id": "xuan-14",
+      "name": "预言",
+      "keywords": [
+        "预言",
+        "推命",
+        "占算"
+      ],
+      "text": "预言者从已知线索推测下一步。追问他当时知道什么，比争论预言是否灵验更有用。",
+      "section": "7.1",
+      "source_url": "https://github.com/aihaili/xin-xiuxian-worldbuilding/blob/main/世界观设定.md"
+    },
+    {
+      "id": "xuan-15",
+      "name": "天机",
+      "keywords": [
+        "天机",
+        "变数",
+        "改命"
+      ],
+      "text": "从未入算的来客会改变推断。有人听见对自己不利的预言后改走别路，那句话就已经介入了事情。",
+      "section": "7.2",
+      "source_url": "https://github.com/aihaili/xin-xiuxian-worldbuilding/blob/main/世界观设定.md"
+    },
+    {
+      "id": "xuan-16",
+      "name": "心魔",
+      "keywords": [
+        "心魔",
+        "心障"
+      ],
+      "text": "被修士反复排斥的矛盾可能逐渐长出自己的声音。立过绝情誓的人，也许正被一次真切的怜悯困住。",
+      "section": "8.1",
+      "source_url": "https://github.com/aihaili/xin-xiuxian-worldbuilding/blob/main/世界观设定.md"
+    },
+    {
+      "id": "xuan-17",
+      "name": "鬼仙",
+      "keywords": [
+        "鬼仙",
+        "残念"
+      ],
+      "text": "尚有执着的修行者死后，足够凝聚的意识可能留存。问清它一直想完成什么，往往能辨出它守在此地的缘由。",
+      "section": "8.5",
+      "source_url": "https://github.com/aihaili/xin-xiuxian-worldbuilding/blob/main/世界观设定.md"
+    },
+    {
+      "id": "xuan-18",
+      "name": "兵仙",
+      "keywords": [
+        "兵仙",
+        "守器",
+        "护城器"
+      ],
+      "text": "数代守护者与器物长期相伴，器物周围可能生出呼应那份誓言的新意识。它对旧主的回忆未必完整。",
+      "section": "8.6",
+      "source_url": "https://github.com/aihaili/xin-xiuxian-worldbuilding/blob/main/世界观设定.md"
+    },
+    {
+      "id": "xuan-19",
+      "name": "点化",
+      "keywords": [
+        "点化",
+        "仙缘"
+      ],
+      "text": "修成者留下的影响会在远处激起领悟。一个人在渡口忽然开窍，未必见过给他启发的人。",
+      "section": "9.1",
+      "source_url": "https://github.com/aihaili/xin-xiuxian-worldbuilding/blob/main/世界观设定.md"
+    },
+    {
+      "id": "xuan-20",
+      "name": "机缘",
+      "keywords": [
+        "机缘",
+        "共鸣之地"
+      ],
+      "text": "一次触动让人对某种迹象变得敏锐，往后便常能认出类似的地方。寻缘者因此爱重走先前的路。",
+      "section": "9.2",
+      "source_url": "https://github.com/aihaili/xin-xiuxian-worldbuilding/blob/main/世界观设定.md"
+    },
+    {
+      "id": "xuan-21",
+      "name": "问道者",
+      "keywords": [
+        "问道者",
+        "臻德者",
+        "道修",
+        "德修"
+      ],
+      "text": "有人先把道理问明，再拿去应事。也有人从反复践行中认出道理。两人完全可能拜在同一位师父门下。",
+      "section": "10.1",
+      "source_url": "https://github.com/aihaili/xin-xiuxian-worldbuilding/blob/main/世界观设定.md"
+    },
+    {
+      "id": "xuan-22",
+      "name": "范式天劫",
+      "keywords": [
+        "范式天劫",
+        "观测崩塌"
+      ],
+      "text": "修士忽然见到远比平日复杂的规律，旧有理解可能再也撑不住。同行会事先约好把人唤回的熟声熟物。",
+      "section": "11.2",
+      "source_url": "https://github.com/aihaili/xin-xiuxian-worldbuilding/blob/main/世界观设定.md"
+    }
+  ],
+  "source": {
+    "work": "玄精道 · 唯心传统修仙世界观",
+    "creator": "aihaili",
+    "source": "https://github.com/aihaili/xin-xiuxian-worldbuilding/blob/main/世界观设定.md",
+    "license": "CC BY 4.0",
+    "adaptation": "中文重述设定，另创借梦堂、角色及案情。日常例子与场景是本次改写。",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "notice": "https://github.com/aihaili/xin-xiuxian-worldbuilding/blob/main/README.md#L18-L24"
+  }
+}

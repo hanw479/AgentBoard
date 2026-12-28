@@ -1,0 +1,194 @@
+.gaming main,.gaming header [data-panel]{display:none!important}
+#gameView{height:calc(100dvh - var(--head));overflow:auto;scrollbar-width:thin;background:var(--bg)}
+#gameView.busy{pointer-events:none;opacity:.85}
+#gameView button,#gameView input,#gameView select{font:inherit}
+#gameView button{font-weight:550}
+#gameView button:not(.icon){padding:8px 12px}
+#gameView h1,#gameView h2,#gameView h3{margin:0}
+#gameView small,#gameView p,.gameMeta time,.gameTop b span,.tableFacts span,.quietGame{color:var(--muted)}
+.gamesHome{max-width:1050px;padding:32px clamp(18px,5%,52px);margin:auto}
+.gameTitle,.gameRow,.gameTop,.wolfSeat,.gameMeta,.godLabel,.channelRow,.gameFoot,.gameBanner,.rosterTitle,.tableFacts{display:flex;align-items:center;gap:10px}
+.gameTitle{justify-content:space-between;margin:0 0 20px}
+.gameTitle h1{font-size:26px}
+.gameTitle small{font-size:11px;font-weight:650;letter-spacing:2px}
+.wolfPoster,.gameBanner{position:relative;isolation:isolate;overflow:hidden;color:white;background:#292650;border-radius:20px}
+.wolfPoster>div{padding:28px 38px}
+.forest{position:absolute;right:0;top:0;height:100%;width:auto;z-index:-2}
+.wolfPoster:after,.gameBanner:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#292650 15%,#292650c4 36%,#29265000 72%)}
+#gameView .wolfPoster small,#gameView .gameBanner small{color:#dfd4ff;letter-spacing:1px}
+.wolfPoster h2{font-size:35px;letter-spacing:3px}
+#gameView .wolfPoster p{color:#ddd9f7;margin:1px 0 21px}
+#gameView .wolfPoster button{background:#eee9ff;color:#3d297e;padding:9px 17px}
+#gameView .wolfPoster button:hover{background:#fff}
+.gameSetup,.pastRooms{padding:20px 24px;margin:22px 0;background:var(--surface);border:1px solid var(--edge);border-radius:16px}
+.pastRooms h3 small{margin-left:5px}
+.pastRooms button{border-top:1px solid var(--edge);width:100%;border-radius:0;margin-top:10px;flex-wrap:wrap}
+.pastRooms button span{color:var(--muted);font-size:12px}
+.pastRooms button strong{margin-left:auto;color:var(--violet);font-size:13px}
+.gameRow{flex-wrap:wrap}
+.gameRow>b:first-child,.gameRow>h3,.gameRow>small:first-child{margin-right:auto}
+.choices{padding:15px 0 22px;gap:16px}
+.choices label{display:flex;align-items:center;gap:6px;font-size:13px}
+#gameView input[type=checkbox]{accent-color:var(--accent)}
+#gameView select,#gameView textarea{padding:8px 10px;max-width:100%;border:1px solid var(--edge);border-radius:9px;background:var(--surface);color:var(--ink);outline-color:var(--accent)}
+.seatSetup{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(15rem,100%),1fr));gap:10px;margin-top:12px}
+.tableSeat{padding:10px;border-radius:12px;border:1px solid var(--edge);background:var(--bg);min-width:0}
+.tableSeat.vacant{border-style:dashed;background:var(--surface)}
+.tableSeat label>span{flex:none}
+.seatIdentity,.socialChoice,.socialChoice label{display:flex;align-items:center;gap:10px}
+.seatIdentity{margin-top:9px;min-height:40px;overflow-wrap:anywhere}
+.seatIdentity small{display:block;font-size:.78rem;font-weight:400}
+.seatIdentity input{width:100%;min-width:0;padding:8px 5px;border:0;border-bottom:1px solid var(--edge);background:none}
+.socialChoice{flex-wrap:wrap;margin-block:16px}
+.socialChoice label{gap:5px;font-weight:550}
+.gameSetup :is(select,input,button):focus-visible,.gameFoot :is(summary,button):focus-visible{outline:2px solid var(--violet);outline-offset:2px}
+#gameView .gameSetup :is(p,small),#gameView .tableSeat label>span,#gameView .lobbyTools small{color:color-mix(in srgb,var(--muted) 65%,var(--ink))}
+#gameView .gameSetup .inviteHint{color:var(--violet);margin-bottom:0}
+.gameSetup .choices label{min-width:0;flex-wrap:wrap}
+.gameSetup .choices select{min-width:0}
+#gameView .seatChoices button{padding:8px 10px}
+.gameSetup .startGame{gap:8px}
+.gameSetup .startGame button{margin-left:auto}
+#gameView .gameFoot{gap:5px;max-height:45dvh;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere}
+.gameFoot>b,.gameFoot>small,.reviewChoices{flex-basis:100%;min-width:0}
+#gameView .gameFoot button{color:var(--violet);font-size:.84rem;padding:7px 9px}
+.reviewChoices{margin-top:6px;border-top:1px solid var(--edge);padding-top:10px}
+.reviewChoices summary{cursor:pointer;font-weight:600}
+.reviewChoices article{border-radius:10px;background:var(--quiet);margin-top:8px;padding:12px}
+#gameView .reviewChoices article p{color:var(--ink);white-space:pre-wrap}
+#gameView .reviewChoices article button{background:var(--surface)}
+@media(pointer:coarse){
+ #gameView :is(.gameSetup,.gameFoot) :is(select,button,input:not([type=checkbox]),summary),.socialChoice label{min-block-size:44px}
+ #gameView .tableSeat select,#gameView .tableSeat input{font-size:1rem}
+}
+.seatSetup label{display:flex;gap:7px;align-items:center}
+.seatSetup span,.seatNum{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;min-width:20px;text-align:center;font-weight:600}
+.seatSetup select{width:100%;min-width:0}
+.gameSetup p,.tableControls p{font-size:13px;line-height:1.7}
+#gameView [aria-pressed=true],#gameView .playPause{background:var(--soft);color:var(--violet)}
+.startGame{border-top:1px solid var(--edge);padding-top:16px}
+#gameView .cta{background:var(--accent);color:white}
+.tableScreen{height:100%;display:flex;flex-direction:column}
+.gameTop{height:60px;padding:0 20px;border-bottom:1px solid var(--edge);background:var(--surface);flex:none}
+.gameTop>b{font-size:16px}
+.phaseTag{margin-left:auto;font-size:13px}
+.gameStage{display:grid;grid-template-columns:clamp(205px,19vw,268px) minmax(0,1fr) clamp(232px,22vw,320px);flex:1;min-height:0}
+.playersSide,.controlSide,#wolfChat{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--edge) transparent;min-height:0}
+.playersSide{border-right:1px solid var(--edge);padding:17px 12px;background:var(--side)}
+.rosterTitle{font-weight:650;padding:0 8px 12px;justify-content:space-between}
+.wolfSeat{padding:9px 6px;gap:8px;border-radius:10px}
+.wolfSeat.acting{background:var(--soft);color:var(--violet)}
+.wolfSeat.out{opacity:.55}
+.wolfSeat strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.wolfSeat small{margin-left:auto;flex:none}
+#gameView .isWolf{color:#db535e}
+.wolfSeat .avatar,.wolfMsg .avatar{height:32px;width:32px;border-radius:10px}
+.avatar.humanSeat{position:relative;overflow:hidden;background:var(--soft);color:var(--violet);font-size:13px;font-weight:600}
+.avatar.humanSeat img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.gameCenter{display:flex;flex-direction:column;min-width:0;min-height:0}
+.channelRow{gap:4px;flex:none;background:var(--surface);padding:10px 15px;overflow:auto;scrollbar-width:thin;border-bottom:1px solid var(--edge)}
+.channelRow button{white-space:nowrap;color:var(--muted)}
+.channelRow sup{font-size:10px}
+#wolfChat{flex:1;padding:12px clamp(15px,4%,44px);overflow-wrap:anywhere}
+.wolfMsg{display:flex;align-items:flex-start;gap:12px;padding:10px 0}
+.wolfMsg>div:last-child{min-width:0}
+.wolfMsg.judge .avatar{background:var(--soft);color:var(--violet)}
+.gameMeta{flex-wrap:wrap;font-size:13px;gap:7px}
+.gameMeta time{font-size:11px}
+.judge b{color:var(--violet)}
+.wolfBody{white-space:pre-wrap;font-size:14px;line-height:1.75;background:var(--surface);padding:10px 14px;border:1px solid var(--edge);border-radius:3px 14px 14px;margin-top:5px}
+.judge .wolfBody{background:none;padding:0;border:none;font-size:13px}
+.controlSide{background:var(--surface);border-left:1px solid var(--edge);padding:18px 16px}
+.gameBanner{padding:16px;flex-direction:column;align-items:start;justify-content:end;height:115px;gap:0;border-radius:13px}
+.gameBanner .forest{right:-46px}
+.tableFacts{padding:18px 0;flex-direction:column;align-items:start;gap:7px;font-size:13px}
+.tableFacts b{font-size:16px}
+.tableControls{border-top:1px solid var(--edge);padding-top:17px;display:grid;gap:10px}
+.godLabel{justify-content:space-between;font-weight:600;cursor:pointer}
+.godLabel input{appearance:none;background:var(--muted);border-radius:99px;width:36px;height:21px;padding:3px;cursor:pointer}
+.godLabel input:before{content:"";display:block;background:white;border-radius:50%;width:15px;height:15px}
+.godLabel input:checked{background:var(--accent)}
+.godLabel input:checked:before{transform:translateX(15px)}
+.tableControls button{background:var(--quiet)}
+.tableControls .endGame{color:#d15764}
+.playerAction,.waiting,.gameFoot{background:var(--surface);border-top:1px solid var(--edge);padding:14px 20px;flex:none}
+.playerAction textarea{width:100%;resize:vertical;display:block;max-height:115px}
+.playerAction select{flex:1;min-width:0;width:0}
+.playerAction .gameRow:first-child{margin-bottom:7px;color:var(--violet)}
+.playerAction .gameRow:last-child{margin-top:9px}
+.waiting,.quietGame{font-size:13px;text-align:center;color:var(--violet)}
+.waiting i{height:7px;width:7px;display:inline-block;margin-right:7px;border-radius:50%;background:var(--green)}
+.auditList>div{padding:10px 0;border-bottom:1px solid var(--edge);font-size:13px;white-space:pre-wrap}
+.auditList small{display:block}
+.report{margin-top:9px}
+.report summary{cursor:pointer;color:var(--violet);font-weight:550;font-size:13px}
+.results{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px 0}
+.results div{display:grid;gap:6px;background:var(--soft);padding:16px;border-radius:14px}
+.results b{color:var(--violet)}
+#gameDialog{max-height:85dvh;overflow:auto}
+#gameDialog .bar{justify-content:space-between}
+#gameDialog p{line-height:1.75;color:var(--ink)}
+#gameDialog a{color:var(--violet)}
+.mobileControls,.seatToggle{display:none}
+@media(min-width:661px) and (max-width:1050px){header nav{gap:9px;padding-left:9px}header nav button{font-size:13px;gap:4px}header nav svg{width:15px}}
+@media(min-width:661px) and (max-width:900px){header nav button i{display:none}header nav{gap:6px}}
+@media(max-width:980px){
+ .gameStage{grid-template-columns:225px minmax(0,1fr)}
+ .mobileControls{display:block;margin:12px 4px}
+ .controlSide{display:none}
+ .wolfSeat{padding:6px 4px}
+}
+@media(max-width:740px){
+ .gameStage{display:flex;flex-direction:column}
+ .gameCenter{height:100%}
+ .seatToggle{display:inline-flex}
+ .gameStage:not(.showSeats) .playersSide,.showSeats .gameCenter{display:none}
+ .playersSide{height:100%}
+ .gameTop{padding:0 10px;gap:4px;height:48px}
+ #gameView .gameTop button{font-size:12px;padding:6px;gap:4px}
+ .gameTop>b,.gameTop .phaseTag{font-size:12px}
+ .gameTop>b span,.gameTop button svg{display:none}
+ .channelRow{gap:2px;padding:6px 9px}
+ #gameView .channelRow button{font-size:12px;padding:7px;gap:2px}
+ .gamesHome{padding:18px 14px}
+ .gameTitle h1{font-size:22px}
+ .wolfPoster>div{padding:18px}
+ .wolfPoster h2{font-size:28px}
+ #gameView .wolfPoster p{font-size:12px}
+ .wolfPoster .forest{right:-62px}
+ .wolfPoster:after{background:linear-gradient(90deg,#292650 0%,#292650ad 43%,transparent 83%)}
+ .gameSetup,.pastRooms{padding:15px;margin:14px 0}
+ .choices{gap:9px}
+ .playerAction{padding:10px}
+ #gameView .gameRow button{font-size:13px;padding:8px}
+ .results{grid-template-columns:1fr}
+}
+@media(max-width:660px){header nav{gap:1px}header nav button{padding:0 3px;font-size:13px}}
+@media(max-width:545px){header nav i{display:none}}
+.gameTiles .campaignTile:last-child:nth-child(odd){grid-column:1/-1}
+.gameTiles .campaignTile .wolfPoster{background:#24203e}
+.gameTiles .campaignTile .wolfPoster img{position:absolute;right:0;z-index:-1;height:100%;width:min(760px,100%);object-fit:cover;object-position:78% 54%}
+.gameTiles .campaignTile .wolfPoster:after{background:linear-gradient(90deg,#24203e 13%,#24203ed9 32%,#24203e00 72%)}
+#gameView .campaignTile .wolfPoster small,#gameView .campaignTile .wolfPoster p{color:#fce3d3}
+.campaignTile .wolfPoster a{display:inline-flex;align-items:center;gap:8px;border-radius:8px;font-weight:600;padding:9px 17px;text-decoration:none;background:#ffddbd;color:#382642}
+.campaignTile .wolfPoster a:hover{background:#ffefde}
+.campaignTile a:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media(max-width:620px){
+ .campaignTile .wolfPoster a{padding:8px 12px;font-size:13px}
+ .gameTiles .campaignTile .wolfPoster:after{background:linear-gradient(90deg,#24203e 2%,#24203edf 33%,#24203e00 87%)}
+}
+
+#gameView .gameTiles:has(.campaignTile) .gameTile{display:flex;flex-direction:column}
+#gameView .gameTiles:has(.campaignTile) .wolfPoster{flex:1}
+#gameView .gameTiles:has(.campaignTile) .lobbyTools{min-height:3.625rem}
+@media(min-width:601px){
+ #gameView .gameTiles:has(.campaignTile){grid-template-columns:repeat(2,minmax(0,1fr))}
+ #gameView .gameTiles:has(.campaignTile) .beaconTile{grid-column:auto}
+ #gameView .gameTiles:has(.campaignTile) .beaconTile .lightArt{height:100%;top:0}
+}
+#gameView .campaignTile .lobbyTools a{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:550;color:var(--ink);border-radius:8px;min-height:36px;text-decoration:none;padding:5px 7px}
+#gameView .campaignTile .lobbyTools a:hover{color:var(--violet);background:var(--quiet)}
+#gameView .campaignTile .lobbyTools a:focus-visible{outline-color:var(--violet)}
+#gameView .campaignTile .lobbyTools svg{color:var(--muted)}
+@media(max-width:810px){#gameView .campaignTile .lobbyTools a{font-size:12px;padding:4px}}
+@media(max-width:600px){#gameView .gameTiles:has(.campaignTile) .lobbyTools{min-height:49px}}

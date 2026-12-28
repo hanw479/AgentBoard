@@ -1,0 +1,44 @@
+.netPanel{margin:20px 0;border-radius:16px;padding:18px 22px;background:var(--surface);border:1px solid var(--edge)}
+.netTop,.netActions,.peerList>div{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.netTop i{height:40px;width:40px;background:var(--soft);color:var(--violet);border-radius:12px;justify-content:center}
+.netTop small{display:block}
+.netActions{margin-left:auto;gap:6px}
+#gameView .netPanel button,#gameView .autoSeats{font-size:13px}
+.netPanel p{margin:12px 0 0;font-size:13px}
+.peerList>div{font-size:14px;border-top:1px solid var(--edge);padding-top:10px;margin-top:10px}
+.peerList small{margin-right:auto}
+.peerList button,.autoSeats{color:var(--violet)}
+.presence{display:block;width:8px;height:8px;background:var(--edge);border-radius:50%}
+.presence.live{background:var(--green)}
+#shareDialog .bar button{margin-left:auto}
+#shareDialog p{margin-top:12px;font-size:13px}
+#shareDialog img{display:block;width:min(245px,90%);margin:14px auto;image-rendering:pixelated;border-radius:12px}
+#shareDialog input{width:100%;padding:10px;font-size:13px;color:var(--ink);background:var(--side);border:1px solid var(--edge);border-radius:8px}
+@media(max-width:560px){.netPanel{padding:13px}.netActions{margin:0;width:100%}.netActions button{flex:1}#gameView .peerList button{padding:6px 4px}.peerList>div{gap:6px}}
+
+.wolfSeat .presence{flex:none;margin-left:-13px;margin-top:21px;box-shadow:0 0 0 2px var(--surface)}
+.presence.offline{background:#db8634}
+#shareDialog{max-height:92dvh;overflow:auto}
+#shareDialog .cta{background:var(--accent);color:white}
+.netTop i{display:flex;align-items:center}
+#shareDialog img{border-radius:0}
+
+.routes{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.route{display:flex;align-items:center;gap:9px;flex:1 1 240px;font-size:13px;border-radius:10px;background:var(--quiet);padding:11px 12px}
+.route strong{margin-left:auto;font-variant-numeric:tabular-nums}
+.route.ready strong,.roomNet{color:var(--violet)}
+.route.verifying i,.route.starting i{background:#d79735}
+.route.closed,.route.failed{opacity:.65}
+.netPanel .netHint{font-size:12px;margin-top:4px}
+.roomNet{font-size:12px;padding:6px 12px;background:var(--soft);text-align:center}
+.netPanel,.roomNet{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.netTop>div,.peerList strong,.peerList small{min-width:0}
+.netTop>div:first-of-type{flex:1 1 230px}
+.netPanel .netChange{color:var(--violet);font-weight:550}
+.netPanel .warnRoute{font-weight:600}
+.route{flex-wrap:wrap;min-width:0}
+@media(max-width:580px){
+ .netPanel .peerList small{flex:1 1 115px}
+ #gameView .peerList button,#gameView .netActions button{min-height:42px;white-space:normal}
+}
+

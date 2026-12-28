@@ -1,0 +1,128 @@
+{
+  "id": "quapilon",
+  "title": "冰原上的第二个我",
+  "visibility": "public",
+  "always": "在冰封行星 Quapilon，两个发报人用同一个名字请求最后一张撤离票。一个说自己是失踪的向导，另一个说向导从未离开营地。赶在热泉港关闭前查清两处坐标各有什么，做出能让接驳艇执行的救援安排。",
+  "entries": [
+    {
+      "id": "quapilon-1",
+      "keywords": [
+        "冰原",
+        "Quapilon",
+        "热泉港"
+      ],
+      "text": "冰海覆盖了这颗行星的大部分地表。居民依靠地热泉维生，冰原深处常有人借漫长的风雪隐姓埋名。"
+    },
+    {
+      "id": "quapilon-2",
+      "keywords": [
+        "先民",
+        "遗迹",
+        "考古站"
+      ],
+      "text": "考古站一直在寻找传说中埋在冰层下的先民遗址。同行至今没有公认的发现，出土物的叫价却年年涨。"
+    },
+    {
+      "id": "quapilon-3",
+      "keywords": [
+        "撤离票",
+        "接驳艇",
+        "余票",
+        "货橇"
+      ],
+      "text": "接驳艇只剩一个有供暖的座位。无人货橇仍能拖行设备，近地热井另有供人短暂停留的暖室。"
+    },
+    {
+      "id": "quapilon-4",
+      "keywords": [
+        "北针行",
+        "北针",
+        "绛娜"
+      ],
+      "text": "赏金行东家绛娜出高价收购向导的航迹。她称客户只想找到一艘家族货船，拒绝透露船名。"
+    },
+    {
+      "id": "quapilon-5",
+      "keywords": [
+        "白线队",
+        "救援队",
+        "维柯",
+        "标旗"
+      ],
+      "text": "白线救援队长维柯不问获救者的旧名。他要求每趟出车都得有人能沿着标旗返回。"
+    },
+    {
+      "id": "quapilon-6",
+      "keywords": [
+        "薄鸣峡",
+        "回声",
+        "蓝冰"
+      ],
+      "text": "薄鸣峡回声清脆，正午能听见对岸人喊话。峡谷两边的蓝冰下都封着旧矿队撤离时的物品。"
+    },
+    {
+      "id": "quapilon-7",
+      "keywords": [
+        "岑七",
+        "向导",
+        "路牌",
+        "带路往事",
+        "通话背景"
+      ],
+      "text": "向导岑七习惯在迷路者的路牌背面画只长耳兽。酒馆里有人以此赌他当年实际带出去几个人。常和他通话的人认得独特的背景声。"
+    }
+  ],
+  "optional_character_examples": [
+    {
+      "name": "乌遥",
+      "job": "极地测音师",
+      "trait": "能凭节奏认出熟人，怕突发噪声。",
+      "bond": "岑七帮你找回过野外录音。",
+      "skill": "洞察"
+    },
+    {
+      "name": "罗澄",
+      "job": "货舱经纪",
+      "trait": "心算快，遇权威容易让步。",
+      "bond": "你的家人欠北针行一笔停泊费。",
+      "skill": "交涉"
+    },
+    {
+      "name": "椿野",
+      "job": "冰线巡标员",
+      "trait": "平衡感强，厌恶绕路。",
+      "bond": "失踪的同事在薄鸣峡挂过第一根标旗。",
+      "skill": "身手"
+    },
+    {
+      "name": "米朵",
+      "job": "回收站机械师",
+      "trait": "爱惜机械，容易抬高修理成本。",
+      "bond": "无人货橇是你用废料拼的。",
+      "skill": "技艺"
+    },
+    {
+      "name": "佟雾",
+      "job": "冻土档案员",
+      "trait": "细心，忍不住纠正口误。",
+      "bond": "有人把你母亲的测绘成果当成先民遗物出售。",
+      "skill": "洞察"
+    },
+    {
+      "name": "比昂",
+      "job": "地热井管事",
+      "trait": "好客，害怕背负人情。",
+      "bond": "白线队曾在你的暖室避过风暴。",
+      "skill": "交涉"
+    }
+  ],
+  "source": {
+    "work": "Aether Galaxy · Foundational Guidebook, r10 · Quapilon",
+    "creator": "Terrance Clark",
+    "source": "https://tfclarkdesigns.github.io/Aether-Galaxy/files/latest/markdown/aether-galaxy-foundational-guidebook.html",
+    "license": "CC BY 4.0",
+    "adaptation": "Based on Aether Galaxy (CC BY 4.0) by Terrance Clark https://creativecommons.org/licenses/by/4.0/. 改写行星背景与冰下传闻，新增港口、组织、角色和求救案。",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "notice": "https://tfclarkdesigns.github.io/Aether-Galaxy/"
+  }
+}

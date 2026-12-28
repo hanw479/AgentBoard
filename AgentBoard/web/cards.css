@@ -1,0 +1,79 @@
+.cardLink{width:100%;padding:10px 12px;background:var(--soft);color:var(--violet);margin-top:19px;font-weight:550}
+.cardLink i:last-child,.cardHeader .cardSwitch,#memoryDialog .bar button{margin-left:auto}
+#stream.cardMode{padding:0 clamp(15px,3%,38px);container-type:inline-size}
+.character{width:min(100%,820px);margin:0 auto;padding-bottom:22px}
+.cardHeader,.cardTabs,.cardSwitch,.memoryTop,.noteInfo,.memoryHead,.cardActions{display:flex;align-items:center;gap:10px}
+.cardHeader{padding:16px 18px;background:linear-gradient(105deg,var(--soft),var(--side));border:1px solid var(--edge);border-radius:16px}
+.cardHeader .avatar{width:52px;height:52px;border-radius:15px}
+.cardName{min-width:0}
+.cardName strong,.cardName small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cardName strong{font-size:18px}
+.cardName small,.cardActions small{font-size:12px;color:var(--muted)}
+.cardSwitch{background:var(--quiet);padding:4px;border-radius:11px;gap:2px;flex:none}
+.cardSwitch button{padding:7px 12px;font-size:13px;font-weight:600;gap:5px;color:var(--muted)}
+.cardSwitch svg{width:21px;height:20px}
+#cardMember{width:100%;min-width:0;max-width:180px;border:0;padding:9px 6px;background:var(--surface);border-radius:8px;color:var(--violet);font:inherit;font-size:13px;font-weight:600}
+.cardHeader .cardSwitch:has(select){max-width:47%;min-width:0}
+.cardHeader:has(#cardMember) .cardName small{white-space:normal;overflow-wrap:anywhere}
+.cardSwitch [aria-pressed=true]{background:var(--surface);color:var(--violet);box-shadow:0 1px 5px #403b721a}
+.cardTabs{gap:26px;border-bottom:1px solid var(--edge);margin-top:7px}
+.cardTabs button{padding:13px 0;color:var(--muted);font-weight:600;border-bottom:2px solid transparent;border-radius:0;gap:5px}
+.cardTabs span{padding:0 5px;font-size:11px;border-radius:6px;background:var(--quiet)}
+.cardTabs [aria-pressed=true],.cardTabs button:hover{background:none;color:var(--violet);border-color:currentColor}
+.cardHint{font-size:13px;line-height:1.7;margin:13px 0 17px;color:color-mix(in srgb,var(--ink) 25%,var(--muted))}
+.cardGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 18px}
+.f-instructions{grid-column:1/-1}
+.cardGrid label,#memoryDialog label{font-size:13px;font-weight:600;display:block}
+.cardGrid :is(input,textarea),#memoryDialog :is(input,textarea,select){
+ display:block;font-family:inherit;color:inherit;font-size:14px;font-weight:400;
+ line-height:1.65;width:100%;border-radius:10px;background:var(--surface);border:1px solid var(--edge);
+ padding:10px 12px;margin-top:6px;outline:none;resize:vertical}
+.cardGrid :is(input,textarea):focus,#memoryDialog :is(input,textarea,select):focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--soft)}
+.cardGrid input{min-height:46px}
+.cardGrid textarea{min-height:69px}
+.cardActions{justify-content:flex-end;padding:13px 0 0}
+#persona .cardActions{position:sticky;bottom:0;background:var(--surface);margin:18px 0 -18px;padding:14px 0;border-top:1px solid var(--edge)}
+.cardActions small{margin-right:auto}
+.cardActions button,.cta{padding:9px 15px;font-weight:550;font-size:13px}
+.cta{background:var(--accent);color:white;border-radius:10px}
+.cta:hover{background:#5f46d6;color:white}
+.cta.danger{background:#cf495c}
+.memoryHead{justify-content:space-between;margin-top:18px;font-size:16px}
+.memoryHead + .cardHint{margin-top:8px}
+.memoryItem,.promptText,.checkpoint,.cardEmpty{border:1px solid var(--edge);border-radius:13px;padding:15px 17px;margin:11px 0;background:var(--surface)}
+.memoryTop b{margin-right:auto}
+.memoryTop button{flex:none;font-size:13px;padding:4px 6px;color:var(--violet)}
+.memoryTop button:last-child,#memoryDialog [role=alert]{color:#d55163}
+.noteBody,.promptText{white-space:pre-wrap;line-height:1.8;margin:6px 0 10px}
+.promptText{background:var(--side);font-size:13px;margin-bottom:20px}
+.noteInfo{font-size:12px;color:var(--muted);flex-wrap:wrap;gap:7px}
+.noteInfo span{border-radius:5px;padding:2px 7px;background:var(--quiet)}
+.noteInfo span:first-child{background:var(--soft);color:var(--violet)}
+.noteInfo [data-bond-source]{color:var(--violet);gap:3px;min-height:32px;padding:4px}
+.noteInfo,.memoryTop{overflow-wrap:anywhere}
+.memoryTop b{min-width:0}
+@media(pointer:coarse){
+ .noteInfo [data-bond-source],.memoryTop button,.cardTabs button{min-height:44px}
+}
+.checkpoint,.cardEmpty{color:var(--muted);font-size:13px;background:var(--side)}
+.checkpoint summary{cursor:pointer}
+#memoryDialog{max-height:92dvh;overflow-wrap:anywhere}
+#memoryDialog label,#memoryDialog .bar+p{margin-top:14px}
+#memoryDialog input[readonly]{background:var(--quiet)}
+#memoryDialog #memoryAudience{margin-block:8px 0;color:var(--ink)}
+#memoryDialog #memoryAudience + .cardHint{margin-top:4px}
+@container (max-width:520px){
+ .cardHeader{padding:12px;gap:8px}
+ .cardHeader .avatar{width:38px;height:38px;border-radius:10px}
+ .cardSwitch button{padding:6px 8px;font-size:12px}
+ .cardSwitch svg{display:none}
+ .cardGrid{grid-template-columns:1fr}
+ .cardName strong{font-size:15px}
+ .cardTabs{justify-content:space-between;gap:4px}
+ .cardTabs button{font-size:13px}
+ .cardHint{font-size:12px}
+ .memoryItem,.promptText{padding:12px}
+ .cardActions button{padding:9px 10px}
+}
+@media(max-width:455px){header nav{gap:9px}header nav button{padding:0 1px}header nav button i{display:none}}
+

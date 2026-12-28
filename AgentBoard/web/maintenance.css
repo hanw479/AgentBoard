@@ -1,0 +1,29 @@
+header .utility{gap:6px}
+header #status{margin-right:6px}
+#backupDialog{width:min(480px,94vw);max-height:90dvh;overscroll-behavior:contain}
+#backupDialog .bar{justify-content:space-between;font-size:16px}
+#backupDialog p,.archiveWarning p{margin:14px 0 18px;line-height:1.65;color:color-mix(in srgb,var(--ink) 42%,var(--muted))}
+#backupDialog button:not(.icon),.archiveWarning button{font:inherit;padding:8px 14px;min-height:40px;border:1px solid var(--edge);border-radius:10px;flex:none}
+#backupDialog #backupCreate{width:100%;color:white;background:#6849d8;border-color:transparent;font-weight:600}
+#backupDialog #backupCreate:hover{background:#563ac1}
+.backupChoice{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:25px}
+.backupChoice label{grid-column:1/-1;font-weight:600}
+#backupList{background:var(--quiet);color:var(--ink);border:1px solid var(--edge);font:inherit;border-radius:9px;padding:6px 9px;width:100%;min-width:0}
+#backupList:focus-visible,#backupDialog summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#backupDialog #trialHint,#backupDialog details{font-size:13px}
+#backupDialog #trialHint{margin:8px 0 16px}
+#backupReport{white-space:pre-line;line-height:1.7;font-size:13px;overflow-wrap:anywhere}
+#backupReport:not(:empty){border-radius:10px;padding:12px 14px;margin:12px 0 18px;background:var(--quiet)}
+#backupReport[data-state=ok]{background:color-mix(in srgb,var(--green) 12%,var(--surface))}
+#backupReport[data-state=bad],.archiveWarning{background:color-mix(in srgb,#fcaf4e 16%,var(--surface))}
+#backupDialog details{padding-top:14px;border-top:1px solid var(--edge)}
+#backupDialog summary{cursor:pointer;color:var(--violet)}
+#backupCommand{display:block;padding:10px;background:var(--quiet);border-radius:9px;overflow-wrap:anywhere;user-select:all}
+.archiveWarning{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;border-radius:14px;padding:15px 18px;margin:0 0 16px}
+.archiveWarning p{margin:4px 0 0}
+.archiveWarning button{background:var(--surface)}
+@media(max-width:1010px){header #status{display:none}header nav{gap:12px}}
+@media(min-width:661px) and (max-width:872px){header nav button svg{display:none}header nav button{gap:0}header nav{padding-left:8px}}
+@media(max-width:660px){header .utility{gap:3px}#backupDialog{padding:0 17px 18px}header nav{gap:2px}header nav button{padding-inline:2px}}
+@media(max-width:390px){header nav button svg{display:none}header .compact{margin-right:8px}header .mobile{margin-left:6px}}
+@media(max-width:340px){#brand{font-size:16px;gap:5px}#brand svg{width:23px}.backupChoice{grid-template-columns:1fr}}

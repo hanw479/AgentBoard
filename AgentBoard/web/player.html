@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="referrer" content="no-referrer"><meta name="theme-color" content="#282647">
+<title>游戏房间 · 玩家席</title><link rel="stylesheet" href="/player.css"><script defer src="/player.js"></script></head>
+<body><header><div id="brand">AgentBoard <small>玩家席</small></div><div class="signal"><button id="network" type="button" title="点击立即同步">连接中</button><button id="diagnose" type="button" aria-haspopup="dialog" aria-controls="connection" hidden>诊断</button></div></header>
+<main id="app"></main>
+<dialog id="connection" aria-labelledby="connection-title">
+ <div class="row"><h2 id="connection-title">联机诊断</h2><button id="connection-close" class="primary" type="button">关闭</button></div>
+ <p id="network-info"></p>
+ <small>点顶部连接状态可立即同步。若入口已更换，请向房主索取专属重连链接。</small>
+</dialog>
+<dialog id="mind" aria-labelledby="mind-title" aria-describedby="mind-about">
+  <div class="mind-card">
+    <div class="row"><h2 id="mind-title">我的判断</h2><button type="button" id="mind-done" class="primary">完成</button></div>
+    <p id="mind-about">随本次行动提交，不发到群里。房主可在上帝视角查看。未修改的判断会保留。</p>
+    <div id="mind-fields"></div>
+    <div class="row"><button type="button" id="mind-reset">撤销本次判断修改</button><button type="button" id="mind-cancel">取消</button></div>
+  </div>
+</dialog>
+<div role="status" id="notice" hidden></div></body></html>

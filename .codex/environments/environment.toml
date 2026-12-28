@@ -1,5 +1,0 @@
-version = 1
-name = "AgentBoard · 离线测试"
-
-[setup]
-script = "python -X utf8 -B AgentBoard/setup_worktree.py"

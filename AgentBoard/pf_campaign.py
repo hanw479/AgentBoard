@@ -437,13 +437,17 @@ def propose(c, choice, request_id=None, *, team=None):
     _reserve(c, {"id": choice}, receipt, team=team)
 
 
+def _legacy_note(role, event):
+    role["memory"] = [*role["memory"][:1], f"上次选择了{event['label']}，记得留意对手的防御。"]
+
+
 def _record_result(c, event, after, *, legacy=False):
     role = c["roles"][event["actor"]]
     if (event["id"].split(".")[0] == role.get("trigger") and
             (event["id"] != "demoralize" or event["degree"] in ("成功", "大成功"))):
         role["achieved"] = True
     if "memory" in role and (c["mode"] == "demo" or legacy):
-        role["memory"] = [*role["memory"][:1], f"上次选择了{event['label']}，记得留意对手的防御。"]
+        _legacy_note(role, event)
     c["combat"] = after
     c["world_state"] = _scene(after)
     c["turn"], c["won"] = after["sequence"], after["won"]
@@ -601,8 +605,18 @@ def validate(c):
     _check_shelf(expected)
     _check_text(expected, c["title"], 40)
     seen = set()
+    # An intermediate host continued old AI notes alongside member projections.
+    # Replay only verified events until all seats match at one common boundary.
+    # Never copy a saved note into a role or update old notes on a new transition.
+    replay_notes = c["mode"] == "ai" and not members
     for record in c["history"]:
         _verify_record(expected, record, seen, resolver)
+        if replay_notes and record["kind"] == "resolved" and "projection" in record["narration"]:
+            replay_notes = any(role["memory"] != c["roles"][key]["memory"]
+                               for key, role in expected["roles"].items())
+            if replay_notes:
+                event = record["event"]
+                _legacy_note(expected["roles"][event["actor"]], event)
     if c["pending"] is not None:
         _verify_pending(expected, c["pending"], seen, resolver)
     _require(_same(c, expected))

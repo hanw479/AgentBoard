@@ -25,17 +25,23 @@ _HINTS = {400: "请检查模型和所选工具、结构化输出或流式选项"
 _before_send = ContextVar("agentboard_before_send", default=None)
 
 
-def checked_call(model, messages, tools, verify):
-    """Check authority before the adapter and again at this call's HTTP handoff."""
+@contextmanager
+def checked_dispatch(verify):
+    """Check authority before either adapter protocol and again at HTTP handoff."""
     if verify is not None:
         verify()
     # Shared by synchronous adapters that use _connection. Keep the callback
     # local to this invocation, including when a worker handles another topic.
     token = _before_send.set(verify)
     try:
-        return model(messages, tools)
+        yield
     finally:
         _before_send.reset(token)
+
+
+def checked_call(model, messages, tools, verify):
+    with checked_dispatch(verify):
+        return model(messages, tools)
 
 
 class ChatError(RuntimeError):

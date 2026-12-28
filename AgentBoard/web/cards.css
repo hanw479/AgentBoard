@@ -22,7 +22,13 @@
 .cardTabs [aria-pressed=true],.cardTabs button:hover{background:none;color:var(--violet);border-color:currentColor}
 .cardHint{font-size:13px;line-height:1.7;margin:13px 0 17px;color:color-mix(in srgb,var(--ink) 25%,var(--muted))}
 .cardGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 18px}
-.f-instructions{grid-column:1/-1}
+.f-instructions,.f-background{grid-column:1/-1}
+.cardExtras{margin-top:16px;border-block:1px solid var(--edge);padding:0}
+.cardExtras[open]{padding-bottom:16px}
+.cardExtras summary{cursor:pointer;min-height:44px;padding:12px 0;font-weight:600;font-size:14px}
+.cardExtras summary small{color:var(--muted);font-weight:400;margin-inline-start:5px}
+.cardExtras summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cardExtras .cardHint{margin-bottom:10px}
 .cardGrid label,#memoryDialog label{font-size:13px;font-weight:600;display:block}
 .cardGrid :is(input,textarea),#memoryDialog :is(input,textarea,select){
  display:block;font-family:inherit;color:inherit;font-size:14px;font-weight:400;

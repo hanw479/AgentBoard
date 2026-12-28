@@ -19,6 +19,7 @@ import sys
 
 import segno
 from board import encode,clean
+from game_archive import projected_table, repeated_controller
 
 ROOT=Path(__file__).resolve().parent
 ASSETS={"/":("player.html","text/html"),"/player.js":("player.js","text/javascript"),
@@ -295,7 +296,7 @@ class Online:
 
     def active(self):
         t=self.ws.games.table
-        return t if t and t.status!="ended" else None
+        return t if t and t.status!="ended" and not repeated_controller(t) else None
 
     def restore(self):
         t=self.active()
@@ -487,7 +488,7 @@ class Online:
                 self.receipt_times[peer]=int(time.time()*1000)
                 if action_id:
                     self.receipts[peer]=(action_id,command)
-        game=t.view(peer=peer) if seat else None
+        game=projected_table(t.view(peer=peer)) if seat else None
         if game:
             # A per-deal draft namespace, independent of the secret session and peer ID.
             if "draft_id" not in player:

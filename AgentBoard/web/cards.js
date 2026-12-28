@@ -10,6 +10,25 @@ const cardFields = [
  ['limits','行为边界','哪些事需要先确认？哪些事不能做？'],
  ['instructions','补充指令','其他希望角色始终遵守的约定…']
 ];
+const voiceGroups = [['casual','日常闲聊'],['disagree','表达分歧'],['game_loss','谈到输局'],['complex','权衡复杂问题']];
+function exampleText(card,key){
+ const lines=card.voice_examples?.[key];
+ return Array.isArray(lines)?lines.filter(line=>typeof line==='string').join('\n'):'';
+}
+function optionalProfile(form,base){
+ const extra={}, groups={};
+ const background=form.querySelector('[data-background]').value;
+ if(background!==(base.background||''))extra.background=background;
+ let changed=false;
+ for(const [key] of voiceGroups){
+    const value=form.querySelector(`[data-situation="${key}"]`).value;
+    if(value!==exampleText(base,key))changed=true;
+    const lines=value.split('\n').filter(line=>line.trim());
+    if(lines.length)groups[key]=lines;
+ }
+ if(changed)extra.voice_examples=groups;
+ return extra;
+}
 const ranges = {trait:'自主设定',private:'私聊常驻',shared:'共享记忆',recall:'私聊按需',self:'私聊自记',group_self:'群聊自记'};
 const badges = {user:'你设定的',agent:'模型自记',legacy:'已有笔记'};
 
@@ -43,7 +62,10 @@ function renderCard(stream){
     const owner=agent, base=draft?.base||state.card;
     form.oninput=()=>{
        const values=Object.fromEntries(new FormData(form));
-       const dirty=Object.keys(values).some(k=>values[k]!==base[k]);
+       // Keep the original seven-key request unless the owner edits an optional field.
+       const extra=optionalProfile(form,base);
+       const dirty=Object.keys(extra).length>0||Object.keys(values).some(k=>values[k]!==base[k]);
+       Object.assign(values,extra);
        if(dirty)cardDrafts.set(owner,{values,base});
        else cardDrafts.delete(owner);
        $('#undoProfile').hidden=!dirty;
@@ -55,6 +77,16 @@ function renderCard(stream){
        e.preventDefault();
        if(!cardDrafts.has(owner))return;
        const current=cardDrafts.get(owner);
+       for(const [key,label] of voiceGroups){
+          const lines=current.values.voice_examples?.[key]||[];
+          if(lines.length>2||lines.some(line=>Array.from(line).length>60)||
+             new Set(lines.map(line=>line.trim().replace(/\s+/g,' '))).size!==lines.length){
+             form.querySelector('.cardExtras').open=true;
+             form.querySelector(`[data-situation="${key}"]`).focus();
+             notify(`${label}最多填写两条不同的例句，每条不超过 60 字`);
+             return;
+          }
+       }
        const save=form.querySelector('#saveProfile');
        save.disabled=true;
        try{
@@ -76,12 +108,21 @@ function memoryOrigin(note){
 }
 
 function profileForm(draft){
- const values=draft?.values||state.card;
+ const values=draft?{...draft.base,...draft.values}:state.card;
+ const editingExtras=draft&&('voice_examples' in draft.values||'background' in draft.values);
  return `<form id="persona" autocomplete="off">
-    <p class="cardHint">用日常语言描述角色。保存后，私聊和群聊都会使用这些设定。</p>
+    <p class="cardHint">称呼、定位、性格和表达习惯会随成员进入各个场景。长期目标、行为边界、补充指令和背景仅用于私聊与个人任务。</p>
     <div class="cardGrid">${cardFields.map(([k,label,tip])=>`<label class="f-${k}">${label}
     ${k==='name'?`<input name="name" required maxlength="300" value="${esc(values.name)}" placeholder="${tip}">`:
       `<textarea name="${k}" maxlength="${k==='instructions'?800:300}" rows="${k==='instructions'?3:2}" placeholder="${tip}">${esc(values[k])}</textarea>`}</label>`).join('')}</div>
+    <details class="cardExtras" ${editingExtras?'open':''}>
+      <summary>背景与口吻示例 <small>选填</small></summary>
+      <div class="cardGrid">
+        <label class="f-background">背景设定 · 仅私聊与个人任务<textarea data-background maxlength="300" rows="2">${esc(values.background||'')}</textarea></label>
+      </div>
+      <p class="cardHint">例句只用来参考说话方式，可能用于公开发言。每组最多两行，每行一句，最多 60 字。留空可清除该组，请勿填写隐私。</p>
+      <div class="cardGrid">${voiceGroups.map(([key,label])=>`<label>${label}<textarea data-situation="${key}" rows="2">${esc(exampleText(values,key))}</textarea></label>`).join('')}</div>
+    </details>
     <div class="traitBox">${traits()}</div>
     <div class="cardActions"><small id="profileState">${draft?'未保存':'已保存'}</small>
     <button type="button" id="undoProfile" ${draft?'':'hidden'}>撤销更改</button>
@@ -114,7 +155,7 @@ function promptView(){
 
 function memoryAudience(scope){
  if(scope==='shared'){
-   const games=typeof bondsUI!=='undefined'&&bondsUI.hasAfterpartyHost()?'后续单机桌游和赛后采访也可能使用这条记忆。':'';
+   const games=typeof bondsUI!=='undefined'&&bondsUI.hasAfterpartyHost()?'后续单机桌游、跑团和赛后采访也可能使用这条记忆。':'';
    return '私聊和不同群聊都能引用内容和来源，不限于原来的在场成员。'+games;
  }
  return scope==='recall'?'仅在私聊中按需检索。':'仅在该成员的私聊中常驻。';

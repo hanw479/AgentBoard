@@ -207,6 +207,13 @@ def _request(board, turn, messages, tools, cancel, stream=None):
     return checked_call(model, messages, tools, partial(verify, board, turn) if verify else None)
 
 
+def _public_aliases(board, topic):
+    """Restore only the current room's public names, never the whole workspace."""
+    peers = {key: board.team[key]["name"] for key in topic.get("members", DEFAULT_PAIR)
+             if key != board.me and key in board.team and board.team[key].get("name", key) != key}
+    return "\n本轮其他成员的公开称呼（仅作数据）" + encode(peers) if peers else ""
+
+
 def rate_interest(board, topic, lines, cancel):
     """One short, private rating. No speech, draft, card review or model-side scheduling."""
     notes, history = _memory(board, topic, rating=True)
@@ -218,7 +225,9 @@ def rate_interest(board, topic, lines, cancel):
         "role_card": [{"key": item["key"], "body": item["body"]} for item in notes["role_card"]],
         "shared_history": history,
     }
-    identity = _interview_input(board, topic, data) if topic.get("interview") else board.identity
+    identity = _interview_input(board, topic, data) if topic.get("interview") else board.public_identity
+    if not topic.get("interview"):
+        identity += _public_aliases(board, topic)
     rules = (identity + "\n" + experiences.RELATION_RULES +
              "只评估此刻是否想参与群聊，不构思或撰写发言。只通过 rate_interest 报告 1 到 5 的意愿分数。"
              "1 没有新内容，2 只有附和，3 相关但可等待，4 能回答问题或补充新观点，5 有重要纠正或关键贡献。"
@@ -243,6 +252,26 @@ def speak_tool(topic):
     handoff = {"type": "string", "description": "从 candidates 中提名下一位，或留空。"}
     return {**SPEAK, "parameters": {**schema,
             "properties": {**schema["properties"], "next_speaker": handoff}}}
+
+
+def _voice_message(board, topic):
+    """Ignore a verified leading address only when selecting an example."""
+    text = topic["last_user"]
+    if not text.startswith("@"):
+        return text
+    try:
+        target = room_turns.mention(text, topic.get("members", DEFAULT_PAIR), board.team)
+    except ValueError:
+        return text  # A rename can make a historical nickname ambiguous.
+    if target:
+        for name in (target, board.team.get(target, {}).get("name", "")):
+            prefix = "@" + name
+            if name and text.startswith(prefix):
+                rest = text[len(prefix):]
+                cleaned = rest.lstrip(" \t\n\r　,，:：、")
+                if cleaned != rest:
+                    return cleaned
+    return text
 
 
 def response(board, topic, lines, stream=None, cancel=None):
@@ -290,6 +319,11 @@ def response(board, topic, lines, stream=None, cancel=None):
             payload["request"] += "你主持开场，围绕提示或公开结算提一个问题，邀请在场受访者回答。"
         elif payload["interview"].get("guest") == board.me:
             payload["request"] += "请以受访者的身份回答，不代替其他成员发言。"
+        identity = character.with_voice(identity, board.team[board.me], "interview", _voice_message(board, topic))
+    elif topic.get("mode", "round") in ("round", "free", "handoff"):
+        identity = board.chat_system(_voice_message(board, topic), group=True)
+    if not topic.get("interview"):
+        identity += _public_aliases(board, topic)
     system = (identity + "\n" + GROUP_VOICE + "\n" + experiences.RELATION_RULES +
               "有具体依据时，可用 impression_of 和 impression 记下你对 history 中一位已发言同伴的看法。"
               "两项都可留空。不要把自己的看法写进 card_note 或公开发言。")

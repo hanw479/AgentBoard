@@ -55,7 +55,7 @@ function availableMembers(){
     p.enabled&&Object.hasOwn(state.agents,p.id)&&state.agents[p.id].enabled&&state.agents[p.id].tableEligible!==false);
 }
 const gamePlayers=()=>availableMembers().map(p=>memberSeat(p.id));
-const tableLabel=r=>r.requires_extension?'需要本机扩展':r.status==='damaged'?'存档异常':r.status==='ended'?'已结束':r.status==='scoring'?(skippable(r.game_type)?'复盘中':'评选中'):'对局中';
+const tableLabel=r=>r.read_only?'只读旧档':r.requires_extension?'需要本机扩展':r.status==='damaged'?'存档异常':r.status==='ended'?'已结束':r.status==='scoring'?(skippable(r.game_type)?'复盘中':'评选中'):'对局中';
 function forest(){
  let trees='';
  for(let j=0;j<2;j++)for(let i=0;i<24;i++){
@@ -154,7 +154,7 @@ function applyPrefill(plan){
  arrangements.clear();
  Object.assign(u,{gameType:game_type,size,seats,invite,social:false,hostName:'',originalInvite:invite?plan:null,...rules});
  if(choices.length>size)notify(`本游戏最多 ${size} 席，请确认保留的名单或换一款游戏。`);
- if(state.table.rooms.some(r=>r.id===state.table.current&&!['ended','damaged'].includes(r.status)))
+ if(state.table.rooms.some(r=>r.id===state.table.current&&!r.read_only&&!['ended','damaged'].includes(r.status)))
     notify('当前房间尚未结束，邀约仍保留。请先完成原局。');
 }
 function openAfterpartyReplay({room,round,game_type}){
@@ -281,7 +281,7 @@ function campaignTiles(){
 }
 function lobby(){
  const {rooms,current,room,archive_error}=state.table;
- const ongoing=rooms.find(r=>r.id===current&&!['ended','damaged'].includes(r.status));
+ const ongoing=rooms.find(r=>r.id===current&&!r.read_only&&!['ended','damaged'].includes(r.status));
  const needsExtension=rooms.find(r=>r.id===room)?.requires_extension;
  const setup=gameUI.page==='setup'&&!ongoing&&!state.table.catalog?.legacy;
  if(!gameUI.seats.length)dealSeats(defaultSeats(gameUI.gameType));
@@ -294,13 +294,13 @@ function lobby(){
  ${onlinePanel()}
  ${setup?setupForm():''}
  <div class="pastRooms"><h3>游戏房间 <small>${rooms.length}</small></h3>
- ${rooms.map(r=>`<button data-game="open" data-id="${r.id}"><i class="kindDot ${r.game_type==='millions'?'portDot':r.game_type==='beacon'?'beaconDot':''}"></i><b>#${r.id}　${gameNames[r.game_type]||'未知游戏'}</b><span>${r.size} 人 · ${when(r.created)}</span><strong>${esc(r.result||tableLabel(r))}</strong>${icon('next',16)}</button>`).join('')||'<p>开局后，房间和复盘记录会保存在这里。</p>'}</div>
+ ${rooms.map(r=>`<button data-game="open" data-id="${r.id}"><i class="kindDot ${r.game_type==='millions'?'portDot':r.game_type==='beacon'?'beaconDot':''}"></i><b>#${r.id}　${gameNames[r.game_type]||'未知游戏'}</b><span>${r.size} 人 · ${when(r.created)}</span><strong>${esc(r.read_only?tableLabel(r):r.result||tableLabel(r))}</strong>${icon('next',16)}</button>`).join('')||'<p>开局后，房间和复盘记录会保存在这里。</p>'}</div>
  </div>`;
 }
 function gameSeat(p,member){
  const label=Array.from(p.name||'我')[0];
  const team=state.agents;
- const current=state.table.current===state.table.room&&state.table.game?.status!=='ended';
+ const current=state.table.current===state.table.room&&!state.table.game?.read_only&&state.table.game?.status!=='ended';
  const profile=p.agent&&team&&Object.hasOwn(team,p.agent)&&team[p.agent];
  const photo=profile&&(member||current)&&profile.enabled&&(profile.avatar||profile.portrait);
  return `<div class="avatar humanSeat hue${p.id%5}" aria-hidden="true">${esc(label)}${photo?robot(p.agent):''}</div>`;
@@ -328,7 +328,7 @@ function seatFields(members){
      <label><span>${j+1} 号</span><select data-seat="${j}" aria-label="${j+1} 号玩家">${options}</select></label>
      <div class="seatIdentity">${value==='empty'?'':gameSeat({id:j+1,name,agent:member?.id},member)}
        ${value===null?`<input id="hostNickname" maxlength="16" value="${esc(u.hostName)}" placeholder="我的昵称" aria-label="房主游戏昵称">`:
-         `<b>${esc(name||'等待入座')}<small>${member?'工作台成员':guest?readyGuest(guest)?'已报名':guest.live?'待报名':'等待重连':'可选成员或朋友'}</small></b>`}</div></div>`;
+         `<b>${esc(name||'等待入座')}<small>${member?'可用'+(state.agents[member.id]?.model?' · '+esc(state.agents[member.id].model):''):guest?readyGuest(guest)?'已报名':guest.live?'待报名':'等待重连':'可选成员或朋友'}</small></b>`}</div></div>`;
  }).join('')}</div>`;
 }
 function seatProblem(){
@@ -337,7 +337,10 @@ function seatProblem(){
  if(!registeredGames.get(u.gameType)?.sizes.includes(u.seats.length))return '请重新选择人数。';
  const allowed=new Set([null,...gamePlayers(),...state.table.online.members.filter(readyGuest).map(m=>'guest:'+m.id)]);
  const missing=u.seats.filter(k=>!allowed.has(k)).length;
- if(missing)return `还缺 ${missing} 位玩家。请选择已连接模型的成员、减少人数，或请朋友在玩家页报名。`;
+ if(missing){
+    const need=u.seats.filter(k=>k!==null&&!(isGuest(k)&&allowed.has(k))).length;
+    return `还缺 ${missing} 位玩家。当前可用 ${gamePlayers().length} 位成员，按现有真人席位需要 ${need} 位。可选择成员、减少人数、自己参与或邀请朋友报名。`;
+ }
  if(new Set(u.seats).size!==u.seats.length)return '每位玩家只能占一个席位，请重新选择。';
  if(u.seats.includes(null)){
     const name=u.hostName.trim();
@@ -375,7 +378,7 @@ function setupForm(){
  <button data-game="watch" aria-pressed="${!u.seats.includes(null)}">房主旁观</button>
  ${canFill?'<button data-game="fill">用成员补空位</button>':''}
  ${state.table.online.members.some(readyGuest)?'<button class="autoSeats" data-net="assign">为已报名的朋友安排座位</button>':''}</div>
- <p>一张角色卡限一席。${gameViews[u.gameType].tip}</p>
+ <p>当前可用 ${members.length} 位成员，一张角色卡限一席。${gameViews[u.gameType].tip}</p>
  ${seatFields(members)}
  <div class="socialChoice"><label><input type="checkbox" id="gameSocial" ${allowSocial&&u.social?'checked':''} ${allowSocial?'':'disabled'}>单机社交局</label>
  <small>${guests?'有在线朋友参与，本局不使用跨局印象。':count<2?'至少选择两位 AI 成员才能开启。':'允许成员参考自己对在场同伴的印象。默认关闭。'}</small></div>
@@ -479,7 +482,7 @@ function modelRunHint(g){
  const hidden=use?.hidden||(!gameUI.god&&(g.game_type||'wolf')==='wolf'&&g.status==='playing');
  const detail=hidden?'揭晓后可见':use?.warning?'统计提示':`${use?.total?.calls??0} 次`;
  const button=use?`<button data-game="usage">${icon('database',15)}本局用量 · ${detail}</button>`:'';
- return button+runExplanation(g);
+ return g.read_only?button:button+runExplanation(g);
 }
 function runExplanation(g){
  if(g.status==='ended'||!g.players.some(p=>p.agent))return '';
@@ -587,7 +590,7 @@ function renderGames(){
  if(prefill)applyPrefill(prefill);
  syncOnlineMembers();
  if(!socialTable(u.seats))u.social=false;
- if(u.page==='auto')u.page=game&&game.status!=='ended'?'room':'lobby';
+ if(u.page==='auto')u.page=game&&!game.read_only&&game.status!=='ended'?'room':'lobby';
  if(u.page==='room')u.room=room;
  if(u.lastRoom!==room){
     closeGameDialog();
@@ -607,6 +610,18 @@ function renderGames(){
  
  const port=game?.game_type==='millions';
  gameEl.innerHTML=inRoom?gameViews[game.game_type||'wolf'].room(game):lobby();
+ if(inRoom&&game.read_only){
+    const blocked=['resume','pause','finish','skip_review'].map(action=>`[data-game="${action}"]`);
+    gameEl.querySelectorAll([...blocked,'[data-bid-preference]','#playMove'].join(',')).forEach(node=>node.remove());
+    const phase=gameEl.querySelector('.phaseTag');
+    if(phase)phase.textContent='旧档只读';
+    const center=gameEl.querySelector('.gameCenter');
+    const warning=center.querySelector('.waiting')||document.createElement('p');
+    warning.className='archiveWarning';
+    warning.setAttribute('role','status');
+    warning.textContent='此旧档的同一成员占用了多个席位。可查看记录，请返回大厅用不同成员另开新局。';
+    if(!warning.parentNode)center.append(warning);
+ }
  // Older hosts still open their own memory dialog without the afterparty script.
  if(inRoom&&typeof bondsUI!=='undefined'&&(catalog?.legacy||!afterpartyNotice()))bondsUI.gameButton(game,room);
  if(typeof usagePanel!=='undefined')usagePanel.sync();
@@ -662,6 +677,7 @@ function createTable(){
 }
 let tableRequest;
 function tableCommand(action,extra){
+ if(state.table.game?.read_only&&action!=='new')throw Error('旧档只读，请返回大厅另开新局。');
  if(action!=='new'&&action!=='confirm_review')return {action,agent,room:state.table.room,rev:state.table.game?.rev,...extra};
  const key=JSON.stringify([action,extra]);
  if(tableRequest?.key!==key)tableRequest={key,id:newRequestId()};
@@ -697,7 +713,7 @@ async function gamePost(action,extra={}){
 }
 async function changeBidPreference(enabled){
  const t=state.table,g=t?.game,p=g?.preference;
- if(gameUI.busy||!p||g.game_type!=='millions'||g.status!=='playing'||t.current!==t.room||
+ if(gameUI.busy||!p||g.read_only||g.game_type!=='millions'||g.status!=='playing'||t.current!==t.room||
     t.room!==gameUI.room||gameUI.page!=='room'||typeof enabled!=='boolean')return;
  return gamePost('preference',{round:p.round,version:p.version,enabled});
 }

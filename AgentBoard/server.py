@@ -106,6 +106,8 @@ class Workspace:
         self.afterparty = ap_host.Afterparty(self)
         self.games = Games(self)
         self.campaigns = mount_campaigns(db, self.config)
+        for campaign in self.campaigns.values():
+            campaign.workspace_lock = self.lock
         self.online = Online(self)
 
     @contextmanager
@@ -156,10 +158,14 @@ class Workspace:
             if agent not in profiles:
                 raise ValueError("未知成员")
             profile = profiles[agent]
-            if base != character.fields(profile):
+            # Check only optional fields the client saw or is replacing. A legacy
+            # seven-field save cannot clear them or overwrite a concurrent change.
+            optional = {key for key in character.OPTIONAL for card in (base, values)
+                        if isinstance(card, dict) and key in card}
+            if base != character.fields(profile, optional=optional):
                 raise ValueError("角色卡已在别处更新，请先复制草稿，再撤销更改以加载新版")
             updated = character.validate(values)
-            for key in character.FIELDS:
+            for key in values:
                 profile.pop(key, None)
             profile.update(updated)
             return self._store(profiles)
@@ -307,10 +313,10 @@ class Workspace:
                 c.execute("BEGIN")
                 data["events"] = growth.history(c,agent=agent)
                 data["bonds"] = experiences.history(c, agents, agent)
-                data["card"] = character.fields(board.team[agent])
+                data["card"] = character.fields(board.team[agent], optional=character.OPTIONAL)
                 data["prompts"] = {
-                    "private":{"system":board.system, "memory":board.card_context(c)},
-                    "group":{"system":board.group_system, "memory":board.card_context(c, True)}}
+                    "private":{"system":board.chat_system(), "memory":board.card_context(c)},
+                    "group":{"system":board.chat_system(group=True), "memory":board.card_context(c, True)}}
                 data["items"] = rows(c.execute("""SELECT n.*,coalesce(m.scope,'recall') scope,
                     coalesce(m.writer,'legacy') writer FROM notes n LEFT JOIN card_meta m USING(agent,key)
                     WHERE n.agent=? AND n.body IS NOT NULL
@@ -480,7 +486,7 @@ class Handler(BaseHTTPRequestHandler):
             if url.path == "/api/cast":
                 return self.respond({"error": "桌游已改用工作台角色卡，请刷新页面。"}, 410)
             if writing:
-                if url.path in ("/api/afterparty", "/api/game", "/api/bonds", "/api/room"):
+                if url.path in ("/api/afterparty", "/api/game", "/api/bonds", "/api/room", "/api/card"):
                     if (len(body) != size or self.headers.get("Content-Encoding")
                             or len(self.headers.get_all("Content-Length", [])) != 1 or url.query):
                         raise ValueError("请求参数无效，请刷新后重试。")
@@ -544,7 +550,21 @@ class Handler(BaseHTTPRequestHandler):
             elif url.path == "/api/backup":
                 return self.respond(workspace.backup())
             elif campaign is not None:
-                q = {k: v[0] for k, v in parse_qs(url.query).items()}
+                params = parse_qs(url.query, keep_blank_values=True)
+                if any(len(values) != 1 for values in params.values()):
+                    raise ValueError("战役查询参数重复")
+                q = {k: v[0] for k, v in params.items()}
+                if "avatar" in q:
+                    if set(q) != {"avatar", "v"}:
+                        raise ValueError("成员头像查询参数无效")
+                    image = campaign.thumbnail(q["avatar"], q["v"])
+                    if not isinstance(image, bytes) or not image.startswith(portraits.PNG):
+                        return self.respond({"error": "未找到"}, 404)
+                    return self.respond(image, mime="image/png")
+                if "checkpoint" in q:
+                    if set(q) != {"id", "checkpoint"}:
+                        raise ValueError("存档点查询参数无效")
+                    return self.respond(campaign.checkpoint(q["id"], number(int(q["checkpoint"]))))
                 return self.respond(campaign.state(q.get("id", ""), q.get("reveal") == "1"))
             elif url.path == "/api/game-catalog":
                 return self.respond({"games": [dict(g.public(), **workspace.games.cast(game_type=g.key))

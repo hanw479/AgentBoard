@@ -154,7 +154,8 @@ class Board:
     def __init__(self, path, agent, profiles=PROFILES):
         self.path = Path(path)
         self._transaction = ContextVar("board_transaction", default=None)
-        profiles_data = read_profiles(profiles)
+        self._profiles = Path(profiles)
+        profiles_data = read_profiles(self._profiles)
         if agent not in profiles_data:
             raise ValueError("未知身份，停止调用")
         self.team = {k: v for k, v in profiles_data.items() if v.get("enabled", True) is True}
@@ -162,11 +163,15 @@ class Board:
             raise ValueError(f"{agent} 尚未启用")
         self.me = agent
         p = self.team[agent]
+        # The CLI may override run options in memory. Compare the persisted
+        # member to the original file snapshot, not those temporary options.
+        self._profile_stamp = json.dumps(p, sort_keys=True)
         self.task_tools = frozenset(p["task_tools"])
         if not self.task_tools <= {"create","claim","resolve"}:
             raise ValueError("未知的任务权限")
         self.identity = character.compile_identity(agent, self.team, self.task_tools)
-        self.group_system = (self.identity +
+        self.public_identity = character.public_identity(p)
+        self.group_system = (self.public_identity +
             "\n当前仅参与群聊，所有任务工具暂不可用，只能选择 speak。"
             + growth.RULES)
         self.system = (self.identity +
@@ -182,6 +187,10 @@ class Board:
             con.executescript(SCHEMA + growth.SCHEMA + recall_index.SCHEMA)
             bonds.initialize(con)
             recall_index.initialize(con, agent)
+
+    def chat_system(self, message="", *, group=False):
+        return character.with_voice(self.group_system if group else self.system,
+                                    self.team[self.me], "free" if group else "private", message)
 
     @contextmanager
     def db(self, write=False):
@@ -199,14 +208,22 @@ class Board:
         finally:
             con.close()
 
+    def check_profile(self):
+        if json.dumps(read_profiles(self._profiles).get(self.me), sort_keys=True) != self._profile_stamp:
+            raise RuntimeError("角色卡或任务权限已变更，请重新开始本轮任务")
+
     @contextmanager
-    def atomic(self, *, memory=()):
+    def atomic(self, *, memory=(), verify_profile=False):
         """Run existing board methods and their caller's receipt in one transaction."""
         with self.db(True) as c:
+            if verify_profile:
+                self.check_profile()
             self.check_decision_memory(c, memory)
             token = self._transaction.set(c)
             try:
                 yield c
+                if verify_profile:
+                    self.check_profile()
             finally:
                 self._transaction.reset(token)
 

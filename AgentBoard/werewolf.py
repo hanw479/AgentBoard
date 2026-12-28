@@ -568,7 +568,9 @@ class Table:
                 (row["ch"]=="wolves" and i and self.player(i)["role"]==WOLF))
 
     def visible(self,i,god=False):
-        return [r.copy() for r in self.log if god or self._visible_to(r,i)]
+        allowed = {"ch", "author", "to", "text", "day", "period", "ts"}
+        return [{k: v for k, v in r.items() if k in allowed}
+                for r in self.log if god or self._visible_to(r,i)]
 
     def roster(self,i,god=False,*,remote=False):
         wolf=i and self.player(i)["role"]==WOLF

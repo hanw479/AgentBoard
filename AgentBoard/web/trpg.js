@@ -31,7 +31,7 @@ function stageText(g) {
       judge:`${who} 的骰点已保存，等待主持叙述`,ended:g.won?'小队通过试炼':'本次试炼未通过'}[g.task];
   }
   const who = g.actor ? `${g.actor} 号${g.cards[g.actor-1]?' · '+g.cards[g.actor-1].name:''}` : '';
-  return {character:`${who} 捏人`, opening:'主持人布置秘密任务并开场', act:`${who} 行动`,
+  return {character:`${who} 准备职业和专长`, opening:'主持人布置秘密任务并开场', act:`${who} 行动`,
     human:'轮到你行动', judge:`主持人裁定 ${who} 的行动`, ending:'主持人书写结局',
     ended:g.won?'团队目标达成':'团队目标未达成'}[g.task];
 }
@@ -40,23 +40,96 @@ function rollText(r) {
   return `${r.skill} · ${r.difficulty}　D20 ${r.die} + ${r.bonus} = ${r.total}　目标 ${r.target}　${special}`;
 }
 function estimate(form) {
-  const manual = form.human && form.manual ? 1 : 0;
-  const prep = form.size - manual + 1;
-  return {prep, total:prep + form.rounds*(2*form.size - Number(form.human)) + 1};
+  if(form.mode!=='ai')return {prep:0,total:0};
+  const prep=1, human=Number(form.human);
+  if(form.system==='pf2e'){
+    // Include the independent guard, three one-action moves per turn and the GM narration.
+    const rounds=ui.home.pf.max_rounds;
+    return {prep,total:prep+rounds*3*(2*(form.size+1)-human)};
+  }
+  return {prep,total:prep+form.rounds*(2*form.size-human)+1};
 }
 const ui = {home:null, form:null, id:'', state:null, timer:0, epoch:0, busy:false, reveal:false, stamp:'', toast:0};
+function agentName(id){
+  const names=ui.state?.agent_names??ui.home?.agent_names;
+  return names&&Object.hasOwn(names,id)?names[id]:id;
+}
+function slots(f){
+  const keys=f.system==='pf2e'?['gm','npc']:['gm'];
+  for(let i=Number(f.human);i<f.size;i++)keys.push(i);
+  return keys;
+}
+function slotValue(f,key){
+  return typeof key==='number'?f.seats[key]:f[key];
+}
+function setSlot(f,key,value){
+  if(typeof key==='number')f.seats[key]=value;
+  else f[key]=value;
+}
+function fillSlots(f,agents){
+  if(f.mode!=='ai')return;
+  const available=new Set(agents), empty=[];
+  for(const key of slots(f)){
+    const previous=slotValue(f,key);
+    // A disabled member needs an explicit replacement before a paid request.
+    if(previous&&!agents.includes(previous))continue;
+    if(!available.delete(previous))empty.push(key);
+  }
+  const next=available.values();
+  for(const key of empty)setSlot(f,key,next.next().value||'');
+}
+function assignmentError(f){
+  if(f.mode!=='ai')return '';
+  const ids=slots(f).map(key=>slotValue(f,key)), agents=ui.home.agents;
+  if(ids.length>agents.length){
+    return `本场需要 ${ids.length} 位不同成员，目前有 ${agents.length} 位。请${f.size>1?'减少人数、':''}${f.human?'':'选择「我参与」、'}启用更多成员或改用离线体验。`;
+  }
+  if(ids.some(id=>id&&!agents.includes(id)))return '有成员已停用或不再可用，请重新选择对应席位。';
+  return new Set(ids).size===ids.length&&ids.every(id=>agents.includes(id))?'':'请为每个位置选择不同的可用成员。';
+}
+function agentChoices(f,key){
+  const value=slotValue(f,key), agents=ui.home.agents;
+  const missing=value?'成员已不可用':'缺少成员';
+  return (agents.includes(value)?'':`<option value="" selected disabled>${missing}</option>`)+agents.map(id=>{
+    const other=slots(f).find(k=>k!==key&&slotValue(f,k)===id);
+    const label=other==='gm'?'主持':other==='npc'?'守卫':(other+1)+' 号';
+    const name=agentName(id), duplicate=agents.some(a=>a!==id&&agentName(a)===name);
+    return `<option value="${esc(id)}" ${value===id?'selected':''}>${esc(name)}${duplicate?' · '+esc(id):''}${other===undefined?'':'（与'+label+'互换）'}</option>`;
+  }).join('');
+}
+function memberPicker(f,key,mine=false){
+  const id=slotValue(f,key), available=ui.home.agents.includes(id);
+  const cards=ui.home.agent_cards;
+  const card=available&&cards&&Object.hasOwn(cards,id)?cards[id]:null;
+  const name=mine?'我':available?agentName(id):'待选';
+  const photo=!mine&&card?.avatar?`<img alt="" src="/api/campaign?avatar=${encodeURIComponent(id)}&amp;v=${encodeURIComponent(card.avatar)}">`:'';
+  const field=typeof key==='number'?'seat.'+key:key;
+  const label=key==='gm'?'AI 主持':key==='npc'?'守卫成员':(key+1)+' 号成员';
+  const status=mine?'本人':available?'可用':id?'已停用':'待分配';
+  const detail=!mine&&card?.model;
+  return `<label class="memberPicker"><span class="memberBadge" aria-hidden="true">${esc(Array.from(name)[0])}${photo}</span>
+    <span class="seatLabel">${label} · ${status}</span>
+    <select name="${field}" aria-label="${label}" ${mine?'disabled':''}>${mine?'<option>我</option>':agentChoices(f,key)}</select>
+    ${detail?`<small title="${esc(card.model)}">${esc(card.model)}</small>`:''}</label>`;
+}
 function defaultForm(info) {
   const book=info.worldbooks?.find(b=>b.id===info.stories[0].id);
   const builds=info.pf?.builds||[];
-  return {story:info.stories[0].id, title:info.stories[0].title, premise:'', size:info.game.default,
-    system:'classic', alternateTitle:'港湾试炼', npc:info.agents[0], extended_rules:false, extended_world:false,
+  const count=info.agents.length;
+  const f={story:info.stories[0].id, title:info.stories[0].title, premise:'',
+    size:count?Math.max(1,Math.min(info.game.default,count-1)):info.game.default,
+    system:'classic', alternateTitle:'港湾试炼', npc:'', extended_rules:false, extended_world:false,
     builds:info.game.sizes.map((_,i)=>builds[i%builds.length]?.id), tailored:{},
-    rounds:book?.rounds||3, mode:info.agents.length?'ai':'demo', gm:info.agents[0], human:false, manual:false,
+    rounds:book?.rounds||3, mode:count?'ai':'demo', gm:'', human:count===1, manual:false,
     books:[...(book?.suggested||[])], savedBooks:{}, worldbooks:[], reference:false, local_lore:false, roundsEdited:false,
-    seats:info.game.sizes.map((_,i)=>info.agents[i%info.agents.length]),
+    seats:info.game.sizes.map(()=>''),
     hero:{name:'',job:'',trait:'',bond:'',skill:info.skills[0]}};
+  fillSlots(f,info.agents);
+  return f;
 }
 function configuration(f) {
+  const error=assignmentError(f);
+  if(error)throw new Error(error);
   const demo=f.mode==='demo';
   const selected=f.worldbooks?.length?{worldbooks:f.worldbooks.map(({id,rev})=>({id,rev}))}:{};
   if(f.system==='pf2e'){
@@ -145,11 +218,11 @@ function pfSeats(f){
       <select name="build.${i}" aria-label="${i+1} 号构筑">${options.map(b=>`<option value="${esc(b.id)}" ${b.id===id?'selected':''}>${esc(b.title)}</option>`).join('')}
         ${f.tailored[i]?`<option value="custom" ${id==='custom'?'selected':''}>自选学者</option>`:''}</select>
       <button type="button" class="tailor" data-do="tailor" data-id="${i}" aria-label="调整 ${i+1} 号构筑" aria-haspopup="dialog">调整</button>
-      ${ai?`<select name="seat.${i}" aria-label="${i+1} 号模型" ${mine?'disabled':''}>${mine?'<option>本人</option>':choices(ui.home.agents,f.seats[i])}</select>`:''}
+      ${ai?memberPicker(f,i,mine):''}
     </div>`;
   }).join('');
   return `<section class="pfSeats"><h3>席位与构筑</h3>${seats}</section>
-    <p class="hint">${ai?'开场调用主持一次。每次行动由主持叙述一次，非真人角色另调用一次。各席只收到自己的私密资料。':
+    <p class="hint">${ai?`开场调用主持一次。每次行动由主持叙述一次，AI 行动另调用一次。全程最多 ${estimate(f).total} 次，各席只收到自己的私密资料。`:
       '本机自动扮演其余角色和主持，不调用模型。'}每回合 3 个动作，最多 ${ui.home.pf.max_rounds} 轮。</p>`;
 }
 function seatBuild(f,i){
@@ -362,7 +435,7 @@ function pfParty(g,inDialog=false){
         <summary><span class="avatar ${foe?'gm':'c'+(n-1)}">${esc([...card.name][0])}</span>
           <span class="who"><strong>${esc(card.name)}${mine?' · 我':''}</strong><small>${foe?'对方':n+' 号'} · 防御 ${card.ac}${card.frightened?' · 恐惧 '+card.frightened:''}${card.shield?' · 护盾':''}</small></span>
           <span class="skill">${card.hp} / ${card.max_hp} HP</span>${icon('next',15)}</summary>
-        <p>${esc(card.class_name)} ${card.level} 级 · ${mine?'本人':g.mode==='demo'?'离线角色':esc(foe?g.npc:g.seats[n-1])}</p>
+        <p>${esc(card.class_name)} ${card.level} 级 · ${mine?'本人':g.mode==='demo'?'离线角色':esc(agentName(foe?g.npc:g.seats[n-1]))}</p>
         ${role?`<div class="private"><strong>个人任务 · ${role.achieved?'已达成':g.task==='ended'?'未达成':'进行中'}</strong><p>${esc(role.goal)}</p></div>`:''}
         ${pfDetails(details[key])}
       </details>`;
@@ -426,7 +499,7 @@ function pfRoom(s){
         </div>${controller(s)}</div>
       <aside>
         <section class="overview">${art('harbor')}<div><div><strong>${esc(scene.quest)}</strong><span>${esc(scene.status)}</span></div>
-          <small>PF2e · ${g.mode==='demo'?'离线演武':'主持 '+esc(g.gm)}　${g.turn} 次行动</small>
+          <small>PF2e · ${g.mode==='demo'?'离线演武':'主持 '+esc(agentName(g.gm))}　${g.turn} 次行动</small>
           <progress aria-label="守卫生命" value="${foe.hp}" max="${foe.max_hp}"></progress>
           <small>${esc(foe.name)}　${foe.hp} / ${foe.max_hp} HP　防御 ${foe.ac}</small></div></section>
         ${pfParty(g)}
@@ -467,9 +540,24 @@ async function refreshShelf(afterWrite=false) {
   clearTimeout(ui.timer);
   const ticket=++ui.epoch;
   try{
-    const {archives,damaged,recovery,incompatible}=await api();
+    const {archives,damaged,recovery,incompatible,agents,agent_names,agent_cards}=await api();
     if(ticket!==ui.epoch||ui.id)return;
     const current=shelf();
+    const directory={agents,agent_names,agent_cards};
+    if(agents&&Object.keys(directory).some(key=>JSON.stringify(directory[key])!==JSON.stringify(ui.home[key]))){
+      Object.assign(ui.home,directory);
+      const form=el('#create'), active=document.activeElement;
+      if(form){
+        const focus=form.contains(active)?focusKey():'';
+        const range=focus&&typeof active.selectionStart==='number'?[active.selectionStart,active.selectionEnd]:null;
+        form.outerHTML=setup();
+        const next=focus&&el(focus);
+        if(next){
+          next.focus({preventScroll:true});
+          if(range)next.setSelectionRange(...range);
+        }
+      }
+    }
     Object.assign(ui.home,{archives,damaged,recovery,incompatible});
     const html=shelf();
     if(current===html)return;
@@ -493,7 +581,7 @@ function shelf() {
     ${recoveries(ui.home.recovery)}
     ${archives.length?archives.map(a=>`<a class="save" href="#${a.id}">
       ${art(a.story)}<div><strong>${esc(a.title)}</strong><small>${a.ruleset_id==='pf2e'?'PF2e · ':''}${a.mode==='demo'?'离线':'AI'} · ${a.count} 人 · ${a.turn}${a.ruleset_id==='pf2e'?'':'/'+a.rounds*a.count} 次行动 · ${when(a.updated)}</small></div>
-      <span>${a.running?'推进中':a.task==='ended'?'看结局':'继续'}</span>${icon('next')}</a>`).join(''):
+      <span>${a.running?'推进中':a.blocked_reason?'仅查看':a.task==='ended'?'看结局':'继续'}</span>${icon('next')}</a>`).join(''):
     damaged?'':'<p class="muted">还没有战役。创建后每一步都会自动保存在本机。</p>'}
   </section>`;
 }
@@ -909,30 +997,32 @@ function heroForm(f) {
 function setup() {
   const f=ui.form, ai=f.mode==='ai', {agents,game}=ui.home;
   const pf=f.system==='pf2e';
-  const cost=estimate(f);
-  const assign=f.seats.slice(0,f.size).map((s,i)=>`<label>${i+1} 号<select name="seat.${i}" ${f.human&&i===0?'disabled':''}>
-     ${f.human&&i===0?'<option>我</option>':choices(agents,s)}</select></label>`).join('');
+  const cost=estimate(f), error=assignmentError(f);
+  const assign=pf||!ai?'':f.seats.slice(0,f.size).map((_,i)=>memberPicker(f,i,f.human&&i===0)).join('');
   return `<form id="create" class="panel">
     <h2>${icon('compass',22)}新建战役</h2>
     <div class="segment" role="group" aria-label="主持模式"><button type="button" data-do="ai" aria-pressed="${ai}" ${!agents.length?'disabled':''}>AI 跑团</button>
       <button type="button" data-do="demo" aria-pressed="${!ai}">离线体验</button></div>
     <label>战役名称<input name="title" maxlength="40" required value="${esc(f.title)}" placeholder="给战役起个名字"></label>
     <div class="row">
-     ${ai?`<label>AI 主持<select name="gm">${choices(agents,f.gm)}</select></label>`:''}
      <label>玩家人数<select name="size">${choices(game.sizes,f.size)}</select></label>
-     ${pf?(ai?`<label>守卫模型<select name="npc">${choices(agents,f.npc)}</select></label>`:''):
+     ${pf?'':
        `<label>轮数<select name="rounds">${choices(Array.from({length:10},(_,i)=>i+1),f.rounds)}</select></label>`}
     </div>
     <div class="segment" role="group" aria-label="我的参与方式">
      <button type="button" data-do="watch" aria-pressed="${!f.human}">${icon('eye')}${ai?'全 AI 旁观':'旁观'}</button>
      <button type="button" data-do="join" aria-pressed="${f.human}">${icon('people')}我参与</button>
     </div>
-    ${pf?pfSeats(f):`${ai?`<div class="seats">${assign}</div>`:''}
+    ${ai?`<div class="seats">${memberPicker(f,'gm')}${pf?memberPicker(f,'npc'):assign}</div>`:''}
+    ${pf?pfSeats(f):`
     ${f.human?heroForm(f):''}
-    <p class="hint">${ai?`捏人和开场预计调用 ${cost.prep} 次模型，全程约 ${cost.total} 次。各席独立行动，主持分配秘密任务。`:
-        (agents.length?'':'当前未检测到可用模型。')+'离线体验由内置角色和规则演示，不调用模型。自由行动按关键词裁定。'}</p>`}
+    <p class="hint">${ai?`开场预计调用 ${cost.prep} 次模型，全程约 ${cost.total} 次。AI 玩家沿用成员角色卡，职业和专长仅在本场生效。`:
+        '离线体验由内置角色和规则演示，不调用模型。自由行动按关键词裁定。'}</p>`}
     ${shelfControls(f)}
-    <button class="primary start" type="submit">${icon('dice',20)}创建并开场</button>
+    ${!ai&&!agents.length?`<p class="hint" role="status">当前可用 0 位成员。切换到 AI 需要 ${slots(f).length} 位，含主持${pf?'和守卫':''}。可以继续离线体验。</p>`:''}
+    ${ai?`<p class="hint">费用按各模型实际用量计，重试另计。成员只会参考已授权的记忆和共同经历。</p>
+    <p class="${error?'warn':'hint'}" role="status">${error||`可用 ${agents.length} 位，本场需要 ${slots(f).length} 位。选择已入座的成员可互换位置。`}</p>`:''}
+    <button class="primary start" type="submit" ${error?'disabled':''}>${icon('dice',20)}创建并开场</button>
   </form>`;
 }
 function home() {
@@ -955,12 +1045,12 @@ function players(g) {
   const items = g.seats.map((who,i)=>{
     const card=g.cards[i], n=i+1, mine=g.owner===n;
     const secret=g.missions.find(a=>a.seat===n);
-    const person=mine?'我':g.mode==='demo'?'离线角色':who;
+    const person=mine?'我':g.mode==='demo'?'离线角色':agentName(who);
     return `<details class="player ${g.actor===n?'active':''}" data-card="${n}" ${mine||secret?'open':''}>
       <summary><span class="avatar c${i}">${card?esc([...card.name][0]):n}</span>
-      <span class="who"><strong>${card?esc(card.name):'等待捏人'}</strong><small>${n} 号 · ${esc(person)}${card?' · '+esc(card.job):''}</small></span>
+      <span class="who"><strong>${card?esc(card.name):esc(person)}</strong><small>${n} 号${card&&card.name!==person?' · '+esc(person):''}${card?' · '+esc(card.job):''}</small></span>
       ${card?`<span class="skill">${esc(card.skill)} +4</span>`:''}${icon('next',15)}</summary>
-      ${card?`<p>${esc(card.trait)}</p><p>${esc(card.bond)}</p>`:'<p>开场前会生成独立角色卡。</p>'}
+      ${card?`<p>${esc(card.trait)}</p><p>${esc(card.bond)}</p>`:'<p>开场前会确定本场职业和专长。</p>'}
       ${secret?`<div class="private"><strong>秘密任务 · ${secret.achieved?'已达成':g.task==='ended'?'未达成':'进行中'}</strong><p>${esc(secret.goal)}</p></div>`:''}
       ${mine?personalLore(g):''}
     </details>`;
@@ -981,7 +1071,7 @@ function eventMarkup(e, cards) {
 }
 function feed(g) {
   if(!g.history.length) return `<section class="waiting">${icon('dice',35)}<h2>${g.cards.length===g.count?'小队已集结':'组建冒险小队'}</h2>
-      <p>已完成 ${g.cards.length} / ${g.count} 张角色卡</p>
+      <p>已完成 ${g.cards.length} / ${g.count} 个席位的准备</p>
       <div class="minis">${g.seats.map((_,i)=>`<span class="avatar ${g.cards[i]?'c'+i:''}">${g.cards[i]?esc([...g.cards[i].name][0]):i+1}</span>`).join('')}</div>
       <p>${esc(g.premise)}</p></section>`;
   let round=0;
@@ -996,6 +1086,8 @@ function feed(g) {
 }
 function controller(s) {
   const g=s.game, ended=g.task==='ended', run=!!s.job;
+  if(s.blocked_reason&&!run)return `<div class="controller"><p class="warn" role="status">${esc(s.blocked_reason)} 当前仅可查看。</p>
+    <a class="secondary" href="#home">返回战役首页</a></div>`;
   let actions='';
   if(s.external){
     actions='<span class="hint">另一入口正在推进，请在原页面暂停。</span>';
@@ -1033,7 +1125,7 @@ function room(s) {
       <div class="journal panel"><div class="bar"><strong>${icon('book',19)}冒险记录</strong>
          ${g.books?.length?`<button type="button" class="quick${g.lore?' classicLookup':''}" data-do="lookup" aria-haspopup="dialog">${icon('library',16)}世界书</button>`:''}
          <button type="button" class="quick" data-do="team">${icon('people',16)}${g.owner?'我的任务':'小队'}</button>
-         <span>${g.mode==='demo'?'离线体验':'主持 · '+esc(g.gm)}　${g.round} / ${g.rounds} 轮</span></div>
+         <span>${g.mode==='demo'?'离线体验':'主持 · '+esc(agentName(g.gm))}　${g.round} / ${g.rounds} 轮</span></div>
        <div class="feed" role="region" tabindex="0" aria-label="冒险记录">${feed(g)}</div>${controller(s)}
       </div>
       <aside><section class="overview">${art(g.story)}<div>
@@ -1075,7 +1167,7 @@ function rules() {
       <p>每一步都保存在本机。主持叙述中断可重试，已经保存的骰点会复用。暂停后可标记存档点，另开分支。</p></div>`);
   }
   dialog('玩法说明',`<div class="rules"><h3>角色和秘密任务</h3>
-    <p>每人创建一张角色卡，主持人会布置各自的秘密任务。你可以旁观，或坐在 1 号位自由行动。旁观时主动开启主持视角可查看幕后真相和各席任务，参与时只能看到自己的任务。</p>
+    <p>AI 玩家沿用各自的成员角色卡，主持人会分配秘密任务。你可以旁观，或坐在 1 号位自由行动。旁观时主动开启主持视角可查看幕后真相和各席任务，参与时只能看到自己的任务。</p>
     <h3>按情景读取世界书</h3>
     <p>可选两本补充设定。开场前按角色卡和简介匹配，开场后按公开剧情匹配。常驻设定持续可用，部分条目会随行动延续或冷却。点「世界书」查阅公开资料，查询不会写进剧情。</p>
     <p>秘密任务不参与检索。本席资料只发给本席，古籍参考默认关闭，只供 AI 主持使用。旧存档沿用原有匹配方式，可从带书的存档点另开动态世界书分支。</p>
@@ -1084,7 +1176,7 @@ function rules() {
     <p>目标值为简单 9、标准 12、困难 15。总点数达到目标即成功，天然 20 必胜，天然 1 必败。免检行动可以完成个人任务，不增加团队进度。</p>
     <h3>结局和存档</h3>
     <p>成功检定达到全部行动次数的一半（向上取整），团队目标就能达成。所有轮次结束后，主持人会给出结局并揭晓任务。</p>
-    <p>单步推进一次捏人、开场、完整行动或结局。自动推进到下一次真人行动或结局，离开页面后仍会继续。已发起的模型请求可能产生费用。</p>
+    <p>单步推进一次席位准备、开场、完整行动或结局。自动推进到下一次真人行动或结局，离开页面后仍会继续。已发起的模型请求可能产生费用。</p>
     <p>每一步在本机自动保存。暂停后可标记存档点，再从那里另开分支。存档包含剧本真相和私人任务，请妥善保管。</p></div>`);
 }
 function team() {
@@ -1093,19 +1185,38 @@ function team() {
   const cards=g.owner?g.cards.filter(c=>c.seat===g.owner):g.cards;
   dialog(g.owner?'我的任务':'冒险小队',`<p class="hint">团队进度 ${g.progress} / ${g.target}，剩余 ${g.count*g.rounds-g.turn} 次行动</p>
     ${cards.map(card=>`<div class="mark"><div><strong>${card.seat} 号 · ${esc(card.name)} · ${esc(card.job)}</strong>
-      <small>${esc(card.trait)} ${esc(card.bond)}</small></div><span class="skill">${esc(card.skill)} +4</span></div>`).join('')||'<p>开场前会创建角色卡。</p>'}
+      <small>${esc(card.trait)} ${esc(card.bond)}</small></div><span class="skill">${esc(card.skill)} +4</span></div>`).join('')||'<p>开场前会确定本场职业和专长。</p>'}
     ${g.owner?`<div class="private">${mission?`<strong>秘密任务 · ${mission.achieved?'已达成':g.task==='ended'?'未达成':'进行中'}</strong><p>${esc(mission.goal)}</p>`:'主持人会在开场时分配秘密任务。'}</div>`:''}${personalLore(g)}`,'team');
+}
+async function previewPoint(button){
+  const key=ui.id, point=Number(button.dataset.id);
+  const title=ui.state.checkpoints.find(m=>m.id===point)?.label;
+  button.disabled=true;
+  try{
+    const result=await api(`?id=${key}&checkpoint=${point}`);
+    if(key!==ui.id||!button.isConnected||!el('#modal[open][data-kind="saves"]'))return;
+    const g=result.game;
+    const log=g.pf?g.history.map(event=>pfEvent(event,g)).join(''):feed(g);
+    dialog(title||'战役存档点',`<div class="mark"><small>只读记录 · 第 ${g.round} 轮</small>
+      <button class="secondary" data-do="saves">返回存档点</button></div>
+      <div class="checkpointFeed">${log||'<p class="hint">尚未开场。</p>'}</div>`,'checkpoint');
+  }catch(err){
+    if(button.isConnected&&key===ui.id)toast(err.message);
+  }finally{
+    if(button.isConnected)button.disabled=false;
+  }
 }
 function saves() {
   const s=ui.state, c=s.game;
   const list=s.checkpoints.map(m=>`<div class="mark"><div><strong>${esc(m.label)}</strong><small>${when(m.created)}</small></div>
-     <button class="secondary" data-do="fork" data-id="${m.id}" ${s.job||s.external?'disabled':''}>另开分支</button></div>`).join('');
+     <button class="secondary" data-do="peek" data-id="${m.id}">查看</button>
+     ${s.blocked_reason?'':`<button class="secondary" data-do="fork" data-id="${m.id}" ${s.job||s.external?'disabled':''}>另开分支</button>`}</div>`).join('');
   dialog('战役存档点',`<p class="hint">上次自动保存于 ${when(s.updated)}。从存档点另开分支时，原战役的进度会保留。</p>
     <p class="warn" id="saveError" ${ui.markError?'':'hidden'} role="alert">${esc(ui.markError)}</p>
-    ${s.job||s.external?'<p>请先暂停，再标记存档点或另开分支。</p>':c.task==='ended'?'':`<form id="mark">
+    ${s.blocked_reason?'<p>存档点只读，原战役和记录均已保留。</p>':s.job||s.external?'<p>请先暂停，再标记存档点或另开分支。</p>':c.task==='ended'?'':`<form id="mark">
     <label>存档点名称<input name="label" maxlength="36" required value="${esc(ui.markDraft??`第 ${c.round} 轮 · ${c.turn} 次行动后`)}"></label>
     <button class="primary">保存</button></form>`}
-    ${c.can_upgrade_lore&&list?`<label class="check upgradeLore"><input id="upgradeLore" type="checkbox" ${el('#modal[open] #upgradeLore')?.checked?'checked':''}>
+    ${!s.blocked_reason&&c.can_upgrade_lore&&list?`<label class="check upgradeLore"><input id="upgradeLore" type="checkbox" ${el('#modal[open] #upgradeLore')?.checked?'checked':''}>
       仅在新分支启用动态世界书</label><p class="hint">不勾选时沿用原版。新分支从存档点开始记录条目的延续和冷却。</p>`:''}
     ${list||'<p class="muted">还没有手动标记的存档点。</p>'}`,'saves');
 }
@@ -1234,7 +1345,7 @@ async function read() {
     if(epoch!==ui.epoch)return;
     // The spectator can hide secrets even while a write is being confirmed.
     if(reveal&&!ui.reveal&&(s.game.pf||s.game.task!=='ended'))redact(s.game);
-    const stamp=JSON.stringify([s.id,s.rev,s.job,s.external,s.stopping,s.error,s.game.revealed,s.usage]);
+    const stamp=JSON.stringify([s.id,s.rev,s.job,s.external,s.stopping,s.error,s.blocked_reason,s.agent_names,s.game.revealed,s.usage]);
     if(stamp!==ui.stamp){
       draw(s,!ui.state);
       ui.stamp=stamp;
@@ -1271,7 +1382,7 @@ async function route() {
     if(!ui.id||!ui.home){
       const info=await api();
       if(epoch!==ui.epoch)return;
-      if(!ui.form||JSON.stringify(ui.home.agents)!==JSON.stringify(info.agents)||
+      if(!ui.form||
          JSON.stringify(ui.home.pf)!==JSON.stringify(info.pf))ui.form=defaultForm(info);
       ui.home=info;
       el('#back').href=info.standalone?'http://127.0.0.1:8765/#games':'/#games';
@@ -1371,6 +1482,7 @@ function click(event) {
   }
   if(ui.busy)return;
   if(action==='saves')return saves();
+  if(action==='peek')return previewPoint(button);
   if(action==='team')return team();
   if(action==='rulebook')return rulebook();
   if(action==='rule'||action==='reference')return rulebook(id,action==='reference');
@@ -1394,6 +1506,7 @@ function click(event) {
       f.worldbooks=[];
       [f.title,f.alternateTitle]=[f.alternateTitle,f.title];
       f.system=action;
+      fillSlots(f,ui.home.agents);
       if(action==='classic'&&f.mode==='demo'&&f.story==='custom')chooseStory(ui.home.stories[0].id);
     }
     return drawHome(focusKey());
@@ -1422,6 +1535,7 @@ function click(event) {
     f.mode=action;
     if(action==='demo'&&f.system==='classic'&&f.story==='custom')chooseStory(ui.home.stories[0].id);
   }
+  fillSlots(f,ui.home.agents);
   drawHome(focusKey());
 }
 function edit(event) {
@@ -1450,12 +1564,20 @@ function edit(event) {
   }
   if(name==='reference'||name==='local_lore'){f[name]=node.checked;return}
   if(name.startsWith('hero.'))f.hero[name.slice(5)]=value;
-  else if(name.startsWith('seat.'))f.seats[+name.slice(5)]=value;
-  else if(['title','premise','gm','npc'].includes(name))f[name]=value;
+  else if(name.startsWith('seat.')||name==='gm'||name==='npc'){
+    if(event.type!=='change')return;
+    const key=name.startsWith('seat.')?Number(name.slice(5)):name;
+    const other=slots(f).find(k=>k!==key&&slotValue(f,k)===value);
+    if(other!==undefined)setSlot(f,other,slotValue(f,key));
+    setSlot(f,key,value);
+    drawHome(focusKey());
+  }
+  else if(['title','premise'].includes(name))f[name]=value;
   else if(['size','rounds','manual'].includes(name)&&event.type==='change'){
     if(name==='size'&&f.preview>=Number(value))f.preview=0;
     if(name==='rounds')f.roundsEdited=true;
     f[name]=name==='manual'?node.checked:Number(value);
+    if(name==='size')fillSlots(f,ui.home.agents);
     drawHome(focusKey());
   }
 }
@@ -1473,6 +1595,9 @@ function start(){
     }
     if(location.hash==='#rules')history.replaceState(null,'','#home');
   });
+  document.addEventListener('error',event=>{
+    if(event.target.matches?.('.memberBadge img'))event.target.remove();
+  },true);
   document.addEventListener('click',click);
   document.addEventListener('input',edit);
   document.addEventListener('change',edit);

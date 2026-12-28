@@ -36,7 +36,7 @@ JOBS = {"power": "供能", "focus": "校光"}
 LOG_FIELDS = ("ch", "channel", "author", "to", "text", "day", "period", "ts")
 TITLES = {"talk": "公开协商", "contribute": "秘密贡献", "review": "赛后复盘"}
 WIN = "三轮中点亮至少两座灯塔，全队获胜。"
-RULES = """你是合作游戏《灯塔接力》中 seat 指定的维修队员。全队共闯三轮，点亮至少两座灯塔即全队获胜。
+RULES = """《灯塔接力》规则。只为 seat 指定的席位行动。全队共闯三轮，点亮至少两座灯塔即全队获胜。
 每轮重分专长。station.power 和 station.focus 分别是供能、校光所需点数，两项都达标才能点亮当前灯塔。
 每人每轮只能贡献一次。做本轮专长 specialty 对应的工作贡献 2 点，做另一项贡献 1 点。多余点数不能转换或结转。
 talk 时 choice 为 say，用 1 至 500 字中文公开协商，尽量在 80 字内。可以说明自己的专长和分工意向。

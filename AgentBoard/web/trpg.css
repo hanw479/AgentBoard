@@ -79,8 +79,15 @@ dialog[data-kind=library]{width:min(770px,94%);scroll-padding-top:78px}
 .segment button{flex:1;color:var(--muted);font-weight:540;padding:6px;min-height:36px}
 .segment button[aria-pressed=true]{color:var(--accent);box-shadow:0 1px 4px #20163e14;background:var(--card);font-weight:650;border-radius:9px}
 .row,.hero,.seats{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
-.row:has([name=gm]){grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,.8fr)}
-.seats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.row:has(>label:only-child){grid-template-columns:1fr}
+.memberPicker{display:grid;grid-template-columns:30px minmax(0,1fr);gap:2px 7px;align-items:center}
+.memberPicker .seatLabel,.memberPicker small{font-size:.77rem;color:var(--muted);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.memberPicker .seatLabel,.memberPicker small{grid-column:1/-1}
+.memberPicker .memberBadge{grid-column:1;grid-row:2;position:relative;display:grid;place-items:center;height:30px;
+  background:var(--soft);color:var(--accent);border-radius:50%;overflow:hidden;font-size:.9rem;font-weight:650}
+.memberBadge img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.memberPicker select{grid-column:2;grid-row:2;text-overflow:ellipsis}
+.seats .memberPicker{align-self:start}
 label{display:flex;flex-direction:column;font-weight:560;gap:5px;min-width:0;font-size:.855rem}
 input,select,textarea{border-radius:9px;border:1px solid var(--edge);min-width:0;width:100%;padding:9px 11px;background:var(--card);font-weight:450;font-size:.9rem;line-height:1.5;min-height:42px}
 select{padding:8px;cursor:pointer}
@@ -212,6 +219,9 @@ dialog::backdrop{background:#17133270}
 .rules h3:not(:first-child){margin-top:15px}
 .mark{padding:12px 0;border-top:1px solid var(--edge)}
 .mark button{flex-shrink:0}
+#modal[data-kind=saves] .mark{flex-wrap:wrap}
+#modal[data-kind=saves] .mark>div{flex:1 1 110px;overflow-wrap:anywhere}
+.checkpointFeed{overflow-wrap:anywhere}
 #notice{position:fixed;left:50%;transform:translateX(-50%);bottom:28px;border-radius:12px;color:var(--card);background:var(--ink);max-width:90%;width:max-content;padding:12px 20px;z-index:10;box-shadow:0 3px 14px #1712352b}
 @media(max-width:1020px){
  .home{gap:20px;grid-template-columns:minmax(0,1fr) minmax(320px,40%)}
@@ -293,7 +303,7 @@ dialog::backdrop{background:#17133270}
  #move button{margin-left:auto}
  #move button{padding:10px;font-size:.83rem}
  input,select,textarea{font-size:1rem}
- .seats select{padding:8px 5px;font-size:.88rem}
+ .seats select{padding:8px 5px;font-size:.88rem;min-height:44px}
  .check{min-height:40px}
  dialog{padding:0 17px 17px}
 }
@@ -306,7 +316,7 @@ dialog::backdrop{background:#17133270}
  .stories [data-do=library] svg{display:none}
  #create{padding:14px}
  .row,.hero,.seats{gap:6px}
- .seats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .seats{grid-template-columns:1fr}
  .segment button{font-size:.84rem}
  .feed{padding:10px}
  .event{gap:5px}
@@ -336,7 +346,16 @@ dialog::backdrop{background:#17133270}
 .pfSources .check{margin:10px 0 0}
 .pfSeats{display:grid;gap:9px}
 .pfSeats h3{font-size:.86rem}
-.pfSeat{display:flex;align-items:center;gap:8px}
+.pfSeat{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pfSeat .memberPicker{flex:1 0 100%;grid-template-columns:30px minmax(0,1fr) minmax(6em,35%);padding-bottom:8px;border-bottom:1px solid var(--edge)}
+.pfSeat .seatLabel{grid-column:1/-1}
+.pfSeat .memberPicker small{grid-column:3;grid-row:2}
+.pfSeat .memberPicker select{min-height:40px}
+@media(max-width:420px){
+ .pfSeat .memberPicker{grid-template-columns:30px minmax(0,1fr)}
+ .pfSeat .memberPicker small{grid-column:1/-1;grid-row:3}
+ .pfSeat .memberPicker select{min-height:44px}
+}
 .pfSeat select{flex:1;min-width:0}
 .pfSeat button{flex:0 0 42px;background:var(--quiet);font-size:.84rem}
 .pfSeat button[aria-pressed=true]{background:var(--soft);color:var(--accent)}
@@ -435,7 +454,7 @@ dialog[data-kind=rulebook]{width:min(620px,94%);scroll-padding-top:78px}
 @media(max-width:380px){
  .pfRoom .bar .quick{padding-inline:6px}
  .pfSeat:has([name^="seat."]){flex-wrap:wrap}
- .pfSeat [name^="seat."]{flex:1 1 70%;margin-left:50px}
+ .pfSeat .memberPicker{flex-basis:100%}
  .pfRoom .pfParty .abilityGrid,.abilityGrid{grid-template-columns:repeat(3,1fr)}
  #pfMove label,#pfMove button{flex-basis:100%}
  .pfRoom .journal{height:max(548px,calc(100dvh - 170px))}

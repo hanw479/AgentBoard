@@ -22,6 +22,52 @@ class MissingTableExtension(ArchiveError):
     """A structurally valid room still lacks a trusted instance mapping."""
 
 
+_OLD_CARD_FIELDS = _RETIRED | {"_identity", "personas", "personality", "style", "voice_examples", "instructions"}
+
+
+def retired_field(key):
+    return isinstance(key, str) and key.casefold() in _OLD_CARD_FIELDS
+
+
+def _game_data(value):
+    """Historical cards can occur inside a ledger, an offer or an individual ranking."""
+    if isinstance(value, dict):
+        return {k: _game_data(v) for k, v in value.items() if not retired_field(k)}
+    if isinstance(value, list):
+        return [_game_data(row) for row in value]
+    return value
+
+
+def projected_table(data):
+    """Drop historical extension fields from host, guest and model views, never from the save."""
+    # Long logs have a separate field allowlist. Their text is opaque, including
+    # words such as "style" or "lesson" that happen to occur in conversation.
+    result = {k: v if k in ("logs", "history") else _game_data(v)
+              for k, v in data.items() if not retired_field(k)}
+    if "logs" in data:
+        fields = {"ch", "channel", "author", "to", "text", "day", "period", "ts"}
+        result["logs"] = [{k: v for k, v in line.items() if k in fields} for line in data["logs"]]
+    if result.get("game_type") == "millions":
+        from millions import ROLES
+
+        def contract(row):
+            return {k: row[k] for k in ("name", "pool", "bonus") if k in row}
+
+        if "roles" in result:
+            result["roles"] = {key: ROLES[key] for key in result["roles"] if key in ROLES}
+        if "contract" in result:
+            result["contract"] = contract(result["contract"])
+        if "ledger" in result:
+            result["ledger"] = [dict(row, contract=contract(row["contract"])) for row in result["ledger"]]
+    return result
+
+
+def repeated_controller(table):
+    """A historical deal can be viewed even when one ID held multiple seats."""
+    members = [p["agent"] for p in table.players if p.get("agent") is not None]
+    return len(members) != len(set(members))
+
+
 def unresolved_seats(table, profiles):
     """List unavailable controllers by seat only, without exposing names or archive fields."""
     missing = (legacy_tables.unverified_seats(table.players)

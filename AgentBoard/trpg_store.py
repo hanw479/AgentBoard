@@ -33,7 +33,12 @@ def now():
 
 def summary(c):
     task, _ = trpg.stage(c)
-    return dict(title=c["title"], mode=c["mode"], story=c["story"], count=len(c["seats"]),
+    try:
+        trpg.check_seats(c)
+        blocked = ""
+    except ValueError as exc:
+        blocked = str(exc)
+    return dict(title=c["title"], mode=c["mode"], story=c["story"], count=len(c["seats"]), blocked_reason=blocked,
                 rounds=c["rounds"], turn=c["turn"], task=task, won=c["won"],
                 ruleset_id=c.get("ruleset_id", "classic"))
 

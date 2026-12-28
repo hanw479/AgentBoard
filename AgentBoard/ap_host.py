@@ -13,12 +13,13 @@ import ap_feed
 import ap_jobs
 import ap_relations
 import bonds
+import character
 import experiences
 import member_context
 import public_rounds
 from board import encode
 from db_writes import require_one
-from game_archive import ROOM_COLUMNS, read_room
+from game_archive import ROOM_COLUMNS, read_room, repeated_controller
 from game_catalog import eligible
 from game_registry import GAMES
 from live import model_for
@@ -334,7 +335,8 @@ class Context:
 
     def lobby(self):
         table = self.ws.games.table
-        return dict(current=self.ws.games.id, active=table is not None and table.status != "ended",
+        active = table is not None and table.status != "ended" and not repeated_controller(table)
+        return dict(current=self.ws.games.id, active=active,
                     online_guests=sum(self.guest_ready(k) for k in self.ws.online.members))
 
     def room_matches(self, c, room_id):
@@ -616,7 +618,9 @@ class Afterparty:
                 author = parent["author"]
                 data["parent"] = dict(body=parent["body"], author=(
                     "房主" if author == "我" else ctx.profiles[author]["name"]))
-        messages = [dict(role="system", content=plan["instructions"]+"\n"+prepared.identity),
+            identity = character.with_voice(prepared.identity, ctx.profiles[agent], plan["kind"],
+                                            data.get("parent", {}).get("body", ""))
+        messages = [dict(role="system", content=plan["instructions"]+"\n"+identity),
                     dict(role="user", content=encode(data))]
 
         def verify():

@@ -9,6 +9,7 @@ import uuid
 
 from board import Board, clean, encode, number, rows
 from db_writes import require_one
+from openai_model import checked_call
 from runtime import run_turn
 
 
@@ -340,8 +341,9 @@ def _object_id(c, agent, name, args, result):
 
 class _Journal:
     """Only the host selects the turn. Model-visible operation IDs are local to it."""
-    def __init__(self, board, turn):
-        self.board, self.turn = board, turn
+    def __init__(self, ws, board, turn):
+        self.ws, self.board, self.turn = ws, board, turn
+        self.memory = ()
         self.operations, self.signatures = [], []
         with board.db() as c:
             if not turn.matches(c):
@@ -351,8 +353,20 @@ class _Journal:
                 self.signatures.append(signature)
         self.prior = len(self.operations)
 
+    def _check_card(self):
+        if self.ws.config().get(self.turn.agent) != self.board.team[self.turn.agent]:
+            raise RuntimeError("角色卡或权限已变更，请继续本轮对话")
+
+    def before_dispatch(self):
+        with self.ws.lock, self.board.db() as c:
+            self._check_card()
+            if not self.turn.matches(c):
+                raise RuntimeError("私聊轮次已变更")
+            self.board.check_decision_memory(c, self.memory)
+
     def _claim(self, c, status, memory):
         # Fence off old workers after restart/resume, before touching any board data.
+        self._check_card()
         if self.board.me != self.turn.agent or not self.turn.claim(c, status):
             raise RuntimeError("私聊轮次已变更")
         self.board.check_decision_memory(c, memory)
@@ -393,7 +407,7 @@ class _Journal:
             if name in ("remember", "write_card"):
                 result["key"] = args["key"].strip()
             return result
-        with self.board.atomic() as c:
+        with self.ws.lock, self.board.atomic() as c:
             self._claim(c, "running", memory)
             result = getattr(self.board, name)(**args)
             op = self._record(c, name, step, args, signature, result)
@@ -402,7 +416,7 @@ class _Journal:
         return result
 
     def finish(self, answer, args, rev, step, memory):
-        with self.board.atomic() as c:
+        with self.ws.lock, self.board.atomic() as c:
             self._claim(c, "completed", memory)
             result = self.board.checkpoint(args["progress"], args["next_step"], rev)
             result["message"] = _insert(c, """INSERT INTO messages(chat,role,body,reply_to)
@@ -420,7 +434,7 @@ def reply(ws, board, chat, text, history, request_id, model_factory):
         if (agent, chat, request_id, text, running["attempt"]) != (
                 turn.agent, turn.chat, turn.request_id, turn.text, turn.attempt):
             return
-        journal = _Journal(board, turn)
+        journal = _Journal(ws, board, turn)
         model = model_factory(board)
 
         def decide(messages, tools):
@@ -438,7 +452,7 @@ def reply(ws, board, chat, text, history, request_id, model_factory):
                         ws.preview(key, {"author": agent, "id": current["step"], "text": fragment}, records)
 
             model.on_text = publish
-            return model(messages, tools)
+            return checked_call(model, messages, tools, journal.before_dispatch)
 
         run_turn(board, text, decide, board.team[agent].get("steps", 8),
                  history=history, journal=journal)

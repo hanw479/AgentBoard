@@ -3,6 +3,7 @@ import inspect
 import json
 import bonds
 from board import Board, clean, encode
+from openai_model import checked_call
 
 PUBLIC = ("post", "feed", "inbox", "ack", "create", "tasks", "claim", "resolve",
           "thread", "checkpoint", "remember", "write_card", "recall", "forget")
@@ -85,7 +86,9 @@ def run_turn(board, request, decide, max_steps=8, *, history=None, journal=None)
     specs = {s["name"]:s for s in tool_schemas(board, numbered=numbered)}
     operations = journal.operations if numbered else []
     offset = operations[-1]["step"] if operations else 0
-    system = board.system
+    # Only the private chat host supplies a turn journal. Standalone task
+    # runners use the original instructions, even when they can call finish.
+    system = board.chat_system(request) if numbered else board.system
     if numbered:
         system += ("\noperations 是本轮已提交的全部写操作和回执，包括中断前的操作。核对后继续，"
                    "不要重复已完成的工作。重送须用原 operation_id 和原参数。"
@@ -108,11 +111,21 @@ def run_turn(board, request, decide, max_steps=8, *, history=None, journal=None)
                       "impression 是你对同伴的个人看法，不代表事实或对方的态度。不可转发到公共渠道。")
         messages = [{"role":"system","content":rules},
                     {"role":"user","content":encode(payload)}]
-        call = decide(messages,tool_schemas(board, numbered=numbered))
+        memory = _decision_memory(snap, valid_recent)
+        tools = tool_schemas(board, numbered=numbered)
+        if numbered:
+            journal.memory = memory
+            call = decide(messages, tools)
+        else:
+            def verify():
+                board.check_profile()
+                with board.db() as c:
+                    board.check_decision_memory(c, memory)
+            call = checked_call(decide, messages, tools, verify)
+            board.check_profile()
         name = "invalid"
         try:
             name,args = _validate(call,specs)
-            memory = _decision_memory(snap, valid_recent)
             if name in ("post", "create", "resolve") and any(
                     bonds.copies(value, snap.get("shared_history", ())) for value in args.values()):
                 raise ValueError("不要把共同经历或个人看法原文转发到公共渠道")
@@ -121,7 +134,7 @@ def run_turn(board, request, decide, max_steps=8, *, history=None, journal=None)
                 if numbered:
                     journal.finish(answer, args, snap["state"]["rev"], offset+step+1, memory)
                 else:
-                    with board.atomic(memory=memory):
+                    with board.atomic(memory=memory, verify_profile=True):
                         board.checkpoint(args["progress"],args["next_step"],snap["state"]["rev"])
                 return answer
             if name not in WRITES:
@@ -129,7 +142,7 @@ def run_turn(board, request, decide, max_steps=8, *, history=None, journal=None)
             elif numbered:
                 result = journal.write(name, args, offset+step+1, memory)
             else:
-                with board.atomic(memory=memory):
+                with board.atomic(memory=memory, verify_profile=True):
                     result = getattr(board,name)(**args)
                 operations.append({"id":len(operations)+1, "step":step+1,
                                    "name":name, "result":{k:v for k,v in result.items() if k!="key"}})

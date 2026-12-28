@@ -1,4 +1,7 @@
-"""Campaign commands and cancellable runs. Never acquires the chat/table workspace lock."""
+"""Campaign commands and cancellable runs. No workspace lock during provider calls."""
+from contextlib import closing, contextmanager
+from copy import deepcopy
+from pathlib import Path
 from dataclasses import dataclass, field
 import os
 import sqlite3
@@ -12,10 +15,51 @@ from game_usage import Attempt
 from lore_context import ContextBudgetError
 import classic_lore
 import lore_shelf
+import member_context
 import trpg
 import trpg_lore
 from trpg_store import Archive
-from trpg_model import ModelTimeout, ModelUnavailable
+from trpg_model import ModelTimeout, ModelUnavailable, StaleTurn
+
+
+@contextmanager
+def _board(path):
+    """Open an existing workspace read-only. Standalone play never initializes it."""
+    if not path.is_file():
+        yield None
+        return
+    with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True, timeout=1)) as db:
+        db.row_factory = sqlite3.Row
+        db.execute("BEGIN")
+        yield db
+
+
+class _Roster(dict):
+    """One stage, one snapshot per participating ID. No profile data enters the save."""
+    def __init__(self, service, campaign):
+        trpg.check_seats(campaign)
+        self.service = service
+        self.members = tuple(trpg.participants(campaign))
+        team = service._team()
+        super().__init__((key, deepcopy(team[key])) for key in self.members if key in team)
+        self.used = {}
+
+    def projection(self, agent):
+        if agent not in self.used:
+            with _board(self.service.board) as db:
+                self.used[agent] = member_context.prepare(
+                    db, self, agent, self.members, scene="campaign", restricted=False)
+        return self.used[agent]
+
+    def verify(self):
+        fresh = self.service._team()
+        if any(self.get(k) != fresh.get(k) for k in self.members):
+            raise StaleTurn
+        if self.used:
+            with _board(self.service.board) as db:
+                if not all(member_context.current(db, fresh, prepared, self.members, restricted=False)
+                           for prepared in self.used.values()):
+                    raise StaleTurn
 
 
 class Signal(threading.Event):
@@ -40,7 +84,9 @@ class Campaigns:
     book_limit = lore_shelf.MAX_BYTES
 
     def __init__(self, db, config, *, standalone=False):
+        self.board = Path(db)
         self.archive = Archive(db)
+        self.workspace_lock = threading.RLock()
         self.shelf = lore_shelf.Shelf(self.archive.folder)
         self.config = config
         self.standalone = standalone
@@ -59,6 +105,31 @@ class Campaigns:
             pass
         return {}
 
+    def _directory(self):
+        team = self._team()
+        versions = {}
+        with _board(self.board) as db:
+            if db is not None and db.execute("SELECT 1 FROM pragma_table_info('avatars')").fetchone():
+                versions = dict(db.execute("SELECT agent,version FROM avatars"))
+        cards = {}
+        for agent in trpg.agents(team):
+            try:
+                name = trpg.member_name(team, agent)
+            except ValueError:
+                continue
+            cards[agent] = dict(name=name, avatar=versions.get(agent, ""), model=team[agent]["model"])
+        return cards
+
+    def thumbnail(self, agent, version):
+        """Expose only a versioned portrait from the current local campaign roster."""
+        if not version or self._directory().get(agent, {}).get("avatar") != version:
+            return None
+        with _board(self.board) as db:
+            if db is None:
+                return None
+            row = db.execute("SELECT image FROM avatars WHERE agent=? AND version=?", (agent, version)).fetchone()
+            return row[0] if row else None
+
     def state(self, key="", reveal=False):
         if not key:
             recovery, incompatible = [], []
@@ -72,8 +143,10 @@ class Campaigns:
                 running = set(self.jobs)
             for item in archives:
                 item["running"] = item["id"] in running or self.archive.busy(item["id"])
+            cards = self._directory()
             return dict(archives=archives, damaged=damaged, recovery=recovery, standalone=self.standalone,
-                        game=campaign_spec("trpg").public(), agents=trpg.agents(self._team()), skills=trpg.SKILLS,
+                        game=campaign_spec("trpg").public(), agents=list(cards), skills=trpg.SKILLS,
+                        agent_names={k: v["name"] for k, v in cards.items()}, agent_cards=cards,
                         worldbooks=trpg_lore.catalog(), pf=pf, incompatible=len(incompatible),
                         book_shelf=dict(max_selected=lore_shelf.MAX_SELECTED, max_bytes=self.book_limit),
                         classic=dict(worldbook_version=classic_lore.EDITION,
@@ -83,12 +156,28 @@ class Campaigns:
             rev, updated, campaign = self.archive.read(db)
             job = self.jobs.get(key)
             error_rev, error = self.errors.get(key, (None, ""))
-            return dict(id=key, rev=rev, updated=updated, game=trpg.view(campaign, reveal),
+            team = self._team() if campaign["mode"] == "ai" else {}
+            blocked = ""
+            try:
+                trpg.require_distinct(campaign, team)
+            except ValueError as exc:
+                blocked = str(exc)
+                team = {}
+            return dict(id=key, rev=rev, updated=updated, game=trpg.view(campaign, reveal, team=team),
+                        blocked_reason=blocked,
+                        agent_names={key: trpg.member_name(team, key) for key in trpg.participants(campaign)}
+                                    if team else {},
                         usage=self.archive.usage(db),
                         checkpoints=self.archive.checkpoints(db), job=job.token if job else "",
                         running=job.action if job else "", stopping=bool(job and job.cancel.is_set()),
                         external=not job and self.archive.busy(key),
                         error=error if error_rev == rev else "")
+
+    def checkpoint(self, key, point):
+        """Inspect historical public play without forking or advancing a blocked campaign."""
+        with self.lock, self.archive.open(key) as db:
+            snapshot = self.archive.rewind(db, point)
+            return dict(id=key, checkpoint=point, game=trpg.view(snapshot))
 
     def upload_book(self, raw):
         if self.closed:
@@ -117,9 +206,19 @@ class Campaigns:
                 draft = trpg.create(options, team, shelf=binding)
             else:
                 draft = trpg.create(data, team)
+            roster = None
+            if draft["mode"] == "ai" and draft.get("ruleset_id") == "pf2e" and "shelf" in draft["pin"]:
+                import pf_campaign
+                roster = _Roster(self, draft)
+                pf_campaign.check_opening(draft, roster)
             with self.lock:
                 if self.closed:
                     raise ValueError("服务正在关闭")
+                if roster is not None:
+                    try:
+                        roster.verify()
+                    except StaleTurn:
+                        raise ValueError("成员角色卡或授权记忆已变更，请刷新后重试") from None
                 return {"id": self.archive.create(draft)}
         key = data.get("id")
         self.archive.path(key)
@@ -168,6 +267,7 @@ class Campaigns:
         rev = number(data.get("rev"))
         with self.archive.open(key, write=True) as db:
             _, _, c = self.archive.read(db, rev)
+            trpg.check_seats(c)
             task, _ = trpg.stage(c)
             is_pf = c.get("ruleset_id") == "pf2e"
             if is_pf:
@@ -195,11 +295,19 @@ class Campaigns:
             if action == "act":
                 if is_pf:
                     import pf_campaign
-                    team = self._team() if c["mode"] == "ai" and "shelf" in c["pin"] else {}
-                    pf_campaign.propose(c, data.get("choice"), data.get("request_id"), team=team)
+                    team = _Roster(self, c) if c["mode"] == "ai" else {}
+                    try:
+                        with self.workspace_lock:
+                            pf_campaign.propose(c, data.get("choice"), data.get("request_id"), team=team)
+                            self.archive.commit(db, rev, c)
+                            if isinstance(team, _Roster):
+                                team.verify()
+                            db.commit()
+                    except StaleTurn:
+                        raise ValueError("成员角色卡或授权记忆已变更，请刷新后重试") from None
                 else:
                     trpg.propose(c, data.get("text"))
-                self.archive.commit(db, rev, c)
+                    self.archive.commit(db, rev, c)
                 rev += 1
             elif task in ("human", "ended"):
                 raise ValueError("等待你行动" if task == "human" else "战役已结局")
@@ -231,12 +339,13 @@ class Campaigns:
                     return
                 decision = None
                 try:
-                    team = self._team() if c["mode"] == "ai" else {}
-                    if c.get("ruleset_id") == "pf2e" and trpg.stage(c)[0] == "act":
+                    team = _Roster(self, c) if c["mode"] == "ai" else {}
+                    is_pf = c.get("ruleset_id") == "pf2e"
+                    if is_pf and trpg.stage(c)[0] == "act":
                         import pf_campaign
                         task = "act"
                         decision = pf_campaign.choose(c, team, job.cancel)
-                    elif c["version"] == classic_lore.VERSION:
+                    elif not is_pf:
                         decision = trpg.decide(c, team, job.cancel)
                         task = decision[0]
                     else:
@@ -247,21 +356,25 @@ class Campaigns:
                         job.cancel.attempt = None
                 # Pause and the commit have one ordering. A late callback can never
                 # overwrite a paused campaign or reveal an interrupted GM response.
-                with self.lock, self.archive.open(key, write=True) as db:
+                with self.lock, self.archive.open(key, write=True) as db, self.workspace_lock:
                     if job.cancel.is_set():
                         return
+                    if isinstance(team, _Roster):
+                        team.verify()
                     if decision is not None:
                         # The model may take minutes, but no dice are drawn until pause, the
                         # write lock and optimistic revision check are all settled.
                         _, _, c = self.archive.read(db, rev)
-                        if c["version"] == classic_lore.VERSION:
-                            trpg.accept(c, decision)
+                        if not is_pf:
+                            trpg.accept(c, decision, team=team)
                         else:
                             pf_campaign.reserve_choice(c, decision, team=team)
                     done = (job.action == "prepare" and task == "opening"
                             or job.action in ("step", "act") and task != "act"
                             or trpg.stage(c)[0] in ("human", "ended"))
                     self.archive.commit(db, rev, c)
+                    if isinstance(team, _Roster):
+                        team.verify()
                     db.commit()
                     rev += 1
                     if done:
@@ -272,6 +385,8 @@ class Campaigns:
                     job.cancel.wait(self.demo_delay)
         except (sqlite3.Error, OSError):
             error = "存档被占用或读写失败，已暂停。请检查存档后重试。"
+        except StaleTurn:
+            error = "角色卡、授权记忆或模型已变更，本次结果已丢弃。请刷新后重试。"
         except ModelTimeout:
             error = "模型调用超时，已暂停。已完成的步骤都已保存，可重试当前步骤。"
         except ModelUnavailable:

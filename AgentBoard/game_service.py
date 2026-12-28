@@ -8,7 +8,8 @@ from types import SimpleNamespace
 from board import encode, number
 from db_writes import require_one
 from game_archive import (ArchiveError, MissingTableExtension, ROOM_COLUMNS, ROOM_HEADER,
-                          dump_table, load_table, read_room, room_header, unresolved_seats)
+                          dump_table, load_table, projected_table, read_room, repeated_controller, retired_field,
+                          room_header, unresolved_seats)
 from live import model_for
 from game_registry import game_spec
 # Keep the original engine aliases available to existing callers.
@@ -19,6 +20,7 @@ from game_rules import play_tool, REVIEW_RULES
 from model_protocol import matches
 from openai_model import ChatError, OpenAIModel, checked_call
 import bonds
+import character
 import game_review
 import member_context
 import game_usage
@@ -73,22 +75,21 @@ def _bid_history(payload):
     return reversed(kept)
 
 
+_HISTORY_FIELDS = frozenset(("ch", "author", "to", "text", "day", "period"))
+
+
 def model_input(payload):
     """Compress the engine's seat projection. Never forward a legacy long-term persona."""
-    body = dict(payload)
-    body.pop("_identity", None)
-    if "players" in body:
-        body["players"] = []
-        for player in payload["players"]:
-            row = {k:v for k,v in player.items() if k not in ("peer", "instance")}
-            if "agent" in row:
-                row["agent"] = bool(row["agent"])
-            body["players"].append(row)
+    body = projected_table(payload)
+    for player in body.get("players", ()):
+        player.pop("peer", None)
+        if "agent" in player:
+            player["agent"] = bool(player["agent"])
     if "mind" in body:
-        body["mind"] = {k:v for k,v in payload["mind"].items() if k in ("reads", "note", "day", "period")}
+        body["mind"] = {k:v for k,v in body["mind"].items() if k in ("reads", "note", "day", "period")}
     if "history" in body:
         lines = _bid_history(body) if body.get("game_type") == "millions" else body["history"]
-        body["history"] = [{k:v for k,v in row.items() if k not in ("ts", "channel")} for row in lines]
+        body["history"] = [{k:v for k,v in row.items() if k in _HISTORY_FIELDS} for row in lines]
     return body
 
 
@@ -96,7 +97,9 @@ def _scope(table):
     agents = [p["agent"] for p in table.players if p["agent"]]
     members = list(dict.fromkeys(agents))
     social = getattr(table, "snapshot_version", 1) == 2 and getattr(table, "social", False) is True
-    restricted = (len(members) < 2 or len(agents) != len(members) or any(p.get("peer") for p in table.players)
+    # A legacy seat establishes ownership, not consent to share newer experiences.
+    restricted = (getattr(table, "snapshot_version", 1) != 2 or len(members) < 2
+                  or len(agents) != len(members) or any(p.get("peer") for p in table.players)
                   or len(agents) != len(table.players) and not social or table.status == "scoring")
     scope = dict(restricted=restricted, impressions=social and not restricted)
     if scope["impressions"]:
@@ -106,15 +109,30 @@ def _scope(table):
     return members, scope
 
 
+class _Speech(dict):
+    """Non-JSON authorization for the host's current speech turn, never a persona."""
+    __slots__ = ("speaker", "op")
+
+    def __init__(self, payload, speaker):
+        super().__init__(payload)
+        self.speaker = speaker
+        self.op = payload["action"]["op"]
+
+
 def _request(table, prepared, facts):
     if facts:
-        payload = game_review.prompt(table, facts)
-    else:
-        payload = dict(model_prompt(table))
-        for field in ("role_card", "shared_history"):
-            if field in prepared.data:
-                payload[field] = prepared.data[field]
-    payload["_identity"] = prepared.identity
+        return game_review.prompt(table, facts)
+    payload = dict(model_prompt(table))
+    # Only the current member's authorized projection may supply persistent memories.
+    for field in ("role_card", "shared_history"):
+        payload.pop(field, None)
+        if field in prepared.data:
+            payload[field] = prepared.data[field]
+    if payload.get("action", {}).get("speech") is True:
+        seat = table.player(payload["seat"])
+        if seat["agent"] != prepared._agent or prepared._scene != "game":
+            raise ValueError("发言席位与当前成员不符")
+        return _Speech(payload, seat["agent"])
     return payload
 
 
@@ -125,8 +143,14 @@ def play(team, controller, payload, cancel):
     action = payload["action"]
     review = action["op"] == "review"
     rules = REVIEW_RULES if review else game_spec(payload.get("game_type", "wolf")).rules
-    # Only an approved projection reaches the adapter. It is never added to the table.
-    identity = payload.get("_identity", "")
+    # Bind the card to the same member snapshot used for routing, never to seat input.
+    identity = character.public_identity(profile)
+    # Direct protocol calls and historical dictionaries cannot opt in to
+    # personal examples by setting a speech flag or supplying an identity.
+    if isinstance(payload, _Speech):
+        if controller != payload.speaker or action["op"] != payload.op or review or action.get("speech") is not True:
+            raise ValueError("发言行动或当前成员已变更")
+        identity = character.with_voice(identity, profile, "game_dialogue")
     messages = [dict(role="system", content=rules+"\n"+identity),
                 dict(role="user", content=encode(model_input(payload)))]
     spec = play_tool(action, payload.get("settlements", ()))
@@ -169,13 +193,15 @@ class UnresolvedSeat(ValueError):
     """Safe, public diagnosis for a missing controller, without exposing an ID."""
 
 
-def _require_owners(table, profiles):
+def _require_owners(table, profiles, *, archive=False):
     seats = set(unresolved_seats(table, profiles))
     seats.update(p["id"] for p in table.players if p["agent"] and
                  not eligible(p["agent"], profiles.get(p["agent"])))
     if seats:
         labels = "、".join(str(i) for i in sorted(seats))
         raise UnresolvedSeat(f"请先恢复第 {labels} 席对应的原成员档案和本机扩展。原局已保留。")
+    if not archive and repeated_controller(table):
+        raise UnresolvedSeat("旧局中同一成员占了多个席位，只能查看。请另开一局，每位成员只占一个席位。")
 
 
 def _apply(draft, seat, args, prepared, facts, profile):
@@ -189,10 +215,10 @@ def _apply(draft, seat, args, prepared, facts, profile):
     # archived as speech, seat notes or a suggestion. Check split fields too.
     records = [row for key in ("role_card", "shared_history") for row in prepared.data.get(key, ())
                if isinstance(row, dict)]
-    for key in ("role", "personality", "style"):
-        value = profile.get(key, "").strip()
-        if len(value) >= 4 and value in prepared.identity:
-            records.append({"body":value})
+    system = prepared.identity
+    if not facts and draft.request().get("speech") is True:
+        system = character.with_voice(system, profile, "game_dialogue")
+    records.extend({"body": value} for value in character.projected_phrases(profile, system))
     if any(member_context.copies(text, prepared) or bonds.copies(text, records, extra=prepared.identity)
            for text in fields):
         raise CopiedContext("回复复述了角色卡或记忆原文，已丢弃。请点击继续重试。")
@@ -341,6 +367,11 @@ class Games:
                     room.update(status="damaged",result="")
                 elif room["id"] in self.unavailable:
                     room.update(requires_extension=True,result="")
+                elif room["status"] in ("playing", "scoring") and (
+                        room["id"] != self.id or self.table and repeated_controller(self.table)):
+                    # Only the current room can resume. Never deserialize the
+                    # entire archive just to populate the lobby.
+                    room["read_only"] = True
             room_id=selected or self.id
             # In a one-model room even a total of zero can identify that seat's role.
             hidden = (room_id in self.damaged or room_id in self.unavailable or
@@ -350,7 +381,7 @@ class Games:
             # and hence the hidden price. Keep operational counts available.
             limited = god is not True and table is not None and table.status == "playing"
             usage = dict(rows=[],hidden=True) if hidden else self.usage.summary(c,room_id,limited=limited)
-            state=dict(rooms=rooms,current=self.id,room=room_id,game=table.view(god) if table else None,
+            state=dict(rooms=rooms,current=self.id,room=room_id,game=projected_table(table.view(god)) if table else None,
                        usage=usage, reviews=[])
             if table and table.status=="ended":
                 try:
@@ -358,7 +389,10 @@ class Games:
                 except (OSError, ValueError):
                     # A missing profile cannot make the public replay unavailable.
                     state["review_error"]="暂时无法核对复盘来源，请检查成员配置。"
-            elif table and table.paused:
+            elif table and (room_id != self.id or table.paused or repeated_controller(table)):
+                if room_id != self.id or repeated_controller(table):
+                    state["game"].update(read_only=True, paused=True, action=None,
+                                         error="历史房间只能查看，无法继续行动。")
                 try:
                     _require_owners(table, self.ws.config())
                 except UnresolvedSeat as exc:
@@ -399,12 +433,18 @@ class Games:
                     return replay
             if "current" in data and number(data["current"], 0) != self.id:
                 raise ArchiveConflict()
-            if self.table and self.table.status != "ended":
+            archived = self.table and self.table.status != "ended" and repeated_controller(self.table)
+            if archived:
+                # Never rewrite or reassign a legacy seat. Only supersede this exact
+                # readable snapshot after checking all original owners still exist.
+                self._check_snapshot(c, self.table)
+                _require_owners(self.table, self.ws.config(), archive=True)
+            elif self.table and self.table.status != "ended":
                 raise ValueError("请先完成当前房间")
             latest = c.execute(f"SELECT {ROOM_COLUMNS} FROM wolf_rooms ORDER BY id DESC LIMIT 1").fetchone()
             if (latest["id"] if latest else 0) != self.id:
                 raise ArchiveConflict()
-            if latest and latest["status"] != b"ended":
+            if latest and latest["status"] != b"ended" and not archived:
                 try:
                     read_room(latest)
                 except MissingTableExtension:
@@ -438,7 +478,7 @@ class Games:
             t=self.table
             if peer is not None and action not in ("move","preference"):
                 raise ValueError("玩家只能提交自己的行动")
-            if data.keys() & {"instance", "instances", "lesson", "lessons", "persona"}:
+            if any(retired_field(key) for key in data):
                 raise ValueError("桌游已经改用工作台角色卡，请刷新后重试")
             if action=="new":
                 return self._new(data)
@@ -452,7 +492,7 @@ class Games:
                 raise ValueError(self.unavailable[self.id])
             if not t or t.status=="ended" or number(data.get("room"))!=self.id:
                 raise ValueError("当前房间已变化")
-            if action!="pause":
+            if action!="pause" or repeated_controller(t):
                 _require_owners(t, self.ws.config())
             t=deepcopy(t)
             if action=="preference":

@@ -4,6 +4,7 @@ from types import SimpleNamespace
 
 from board import encode
 from live import model_for
+from openai_model import checked_dispatch
 from streaming import ModelTimeout
 
 
@@ -62,6 +63,10 @@ def _validate(raw, fields):
     return result
 
 
+class StaleTurn(Exception):
+    """The original card, model assignment or allowed memories no longer match."""
+
+
 class ModelUnavailable(ValueError):
     """An archived seat may reference a model that has since been disabled."""
 
@@ -88,15 +93,22 @@ def invoke(team, agent, system, payload, schema, cancel):
     if agent not in team or team[agent].get("enabled", True) is not True:
         raise ModelUnavailable("跑团模型未配置或未启用")
     try:
-        model = model_for(SimpleNamespace(team=team, me=agent))
+        model = model_for(SimpleNamespace(team={agent: team[agent]}, me=agent))
         model.cancel = cancel
         prompt = _turn_prompt(payload)
         if cancel.is_set():
             raise RuntimeError("本次生成已取消")
-        meter = getattr(cancel, "begin_call", None)
-        if callable(meter):
-            model.on_usage = meter(team[agent], payload["task"], prompt)
-        raw = model.structured(prompt, schema, system + _RULES)
+        with checked_dispatch(getattr(team, "verify", None)):
+            meter = getattr(cancel, "begin_call", None)
+            if callable(meter):
+                model.on_usage = meter(team[agent], payload["task"], prompt)
+            raw = model.structured(prompt, schema, system + _RULES)
+    except StaleTurn:
+        # Both dispatch checks run before sending the request. A later stale
+        # result is discarded by the service and keeps its real usage receipt.
+        if hasattr(cancel, "attempt"):
+            cancel.attempt = None
+        raise
     except ModelTimeout:
         if cancel.is_set():
             raise RuntimeError("本次生成已取消") from None

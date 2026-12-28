@@ -45,6 +45,7 @@ class Prepared:
     _version: bytes
     _notes: list
     _history: list
+    _scene: str
 
 
 def _version(profiles, members, seat_labels):
@@ -161,8 +162,9 @@ def _permission(c, agent, members, *, ordinary=False):
     return growth.NoteFilter(select)
 
 
-def _visible_notes(c, agent, allowed):
-    for scope, limit in (("shared", 12), ("trait", len(growth.TRAITS)), ("group_self", 3)):
+def _visible_notes(c, agent, allowed, *, shared_only=False):
+    scopes = (("shared", 12), ("trait", len(growth.TRAITS)), ("group_self", 3))
+    for scope, limit in scopes[:1] if shared_only else scopes:
         rows = card_rows(c, agent, scope, -1)
         yield from islice(growth.visible_notes(rows, allowed), limit)
 
@@ -197,7 +199,7 @@ def interview_current(c, agent, members, turn):
 
 def prepare(c, profiles, agent, members, *, scene, restricted=True, impressions=False, seat_labels=None):
     """The host supplies all recipients, including the speaker, before each request."""
-    if (scene not in ("game", "social", "interview", "review") or type(restricted) is not bool
+    if (scene not in ("game", "social", "interview", "review", "campaign") or type(restricted) is not bool
             or type(impressions) is not bool or not isinstance(members, (list, tuple))
             or not 1 <= len(members) <= 12 or agent not in members):
         raise ValueError("场景或在场成员无效")
@@ -206,12 +208,25 @@ def prepare(c, profiles, agent, members, *, scene, restricted=True, impressions=
     if not restricted and len(set(members)) != len(members):
         raise ValueError("同一成员重复入座，无法使用跨席记忆")
     data, notes, history = {}, [], []
-    if not restricted and len(members) >= 2 and scene in ("game", "interview"):
-        notes = list(_visible_notes(c, agent, _permission(c, agent, members)))
+    campaign = scene == "campaign"
+    if campaign and (impressions or seat_labels is not None):
+        raise ValueError("战役仅可使用获准的成员记忆和共同经历")
+    if not restricted and (campaign or len(members) >= 2 and scene in ("game", "interview")):
+        # Campaign-only hosts can predate workspace tables or have no board at all.
+        # A missing journal cannot establish witnesses for a personal observation.
+        tables = set()
+        if campaign and c is not None:
+            tables = {r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if not campaign or {"notes", "card_meta"} <= tables:
+            journal = {"card_events", "discussion_lines", "discussions"}
+            shared_only = campaign and (len(members) < 2 or not journal <= tables or not any(
+                r[1] == "present" for r in c.execute("PRAGMA table_info(discussion_lines)")))
+            notes = list(_visible_notes(c, agent, _permission(c, agent, members), shared_only=shared_only))
         if notes:
             data["role_card"] = [{k: n[k] for k in ("key", "body", "scope")} for n in notes]
-        history = [item for item in bonds.context(c, agent, members)
-                   if item["kind"] == "event" or impressions]
+        if not campaign or len(members) >= 2 and {"bond_memories", "bond_witnesses"} <= tables:
+            history = [item for item in bonds.context(c, agent, members)
+                       if item["kind"] == "event" or impressions]
         for item in history:
             visible = dict(kind=item["kind"], body=item["body"])
             if item["kind"] == "impression":
@@ -220,7 +235,7 @@ def prepare(c, profiles, agent, members, *, scene, restricted=True, impressions=
                                    else profiles[peer]["name"])
             data.setdefault("shared_history", []).append(visible)
     return Prepared(character.public_identity(profiles[agent]), data, agent, members,
-                    restricted, impressions, version, notes, history)
+                    restricted, impressions, version, notes, history, scene)
 
 
 def current(c, profiles, prepared, members, *, restricted=True, impressions=False, seat_labels=None):
@@ -230,6 +245,10 @@ def current(c, profiles, prepared, members, *, restricted=True, impressions=Fals
             or impressions is not prepared._impressions):
         return False
     try:
+        if prepared._scene == "campaign":
+            # Re-evaluate the bounded input, including newly shared or revoked records.
+            return prepared == prepare(c, profiles, prepared._agent, members, scene="campaign",
+                                       restricted=restricted, impressions=impressions, seat_labels=seat_labels)
         if _version(profiles, members, seat_labels) != prepared._version:
             return False
     except ValueError:
@@ -242,6 +261,9 @@ def current(c, profiles, prepared, members, *, restricted=True, impressions=Fals
 
 def copies(text, prepared):
     """Additional guard for private observations in any player-visible response field."""
+    if prepared._scene == "campaign":
+        # No verbatim transfer into a durable campaign journal, including GM secrets.
+        return bonds.copies(text, prepared._notes + prepared._history)
     private = [item for item in prepared._history if item["kind"] == "impression"]
     private.extend(n for n in prepared._notes if n["scope"] != "shared")
     return bonds.copies(text, private)

@@ -25,7 +25,8 @@ async function readGameCatalog(){
  }
 }
 function gameCatalog(agents){
- const key=JSON.stringify(Object.entries(agents).map(([id,p])=>[id,p.name,p.avatar,p.enabled,p.provider,p.tableEligible]));
+ // Older hosts lack tableEligible. Their adapter can change admission without a roster edit.
+ const key=JSON.stringify(Object.entries(agents).map(([id,p])=>[id,p.name,p.avatar,p.enabled,p.tableEligible??p.provider]));
  if(directory?.key!==key){
     const request=readGameCatalog().catch(error=>{
        if(directory?.request===request)directory=null;
@@ -120,7 +121,7 @@ function openGamePage(page,room){
  tableDestination(page,room);
  return refresh(true);
 }
-function prefillAfterpartyGame({game_type,seats,invite,options}){
+function prefillAfterpartyGame({game_type,seats,invite,options,pledge=false}){
  if(gameUI.busy||pending)throw Error('请等待当前操作完成后再配置。');
  if(!Object.hasOwn(gameViews,game_type)||!Array.isArray(seats)||
      (invite&&(!Number.isSafeInteger(invite.id)||invite.id<1||!Number.isSafeInteger(invite.rev)||invite.rev<1)))
@@ -138,7 +139,7 @@ function prefillAfterpartyGame({game_type,seats,invite,options}){
     noRepeat:game_type==='millions'&&options?.no_repeat===true,
     randomLeader:game_type!=='millions'||options?.random_leader!==false
  };
- gameUI.prefill={game_type,choices,rules,invite:invite?{id:invite.id,rev:invite.rev}:null};
+ gameUI.prefill={game_type,choices,rules,invite:invite?{id:invite.id,rev:invite.rev}:null,...(pledge?{pledge:true}:{})};
  return select(agent,chat,'games');
 }
 function applyPrefill(plan){
@@ -290,6 +291,7 @@ function lobby(){
  ${ongoing&&!ongoing.requires_extension?`<button class="returnRoom" data-game="open" data-id="${ongoing.id}">${tableLabel(ongoing)} · 返回 ${gameNames[ongoing.game_type]} #${ongoing.id} ${icon('next',14)}</button>`:''}</div>
  ${state.table.catalog?.legacy?'<p class="archiveWarning" role="status">请重启本机服务，刷新页面后再使用工作台成员开局。</p>':''}
  ${archive_error?`<section class="archiveWarning" role="status"><div><b>房间 #${room} ${needsExtension?'需要本机扩展':'的存档异常'}</b><p>${esc(archive_error)}</p></div><button data-game="backups">数据备份 ${icon('next',15)}</button></section>`:''}
+ ${state.table.catalog?.legacy?'':globalThis.window?.AgentBoardAwayHost?.home()||''}
  <div class="gameTiles">${Object.keys(gameNames).map(t=>gameTile(t,ongoing,setup)).join('')}${campaignTiles()}</div>
  ${onlinePanel()}
  ${setup?setupForm():''}
@@ -309,16 +311,22 @@ function gameSeat(p,member){
 for(const root of [gameEl,$('#insightDialog'),$('#noteDialog')]){
  root.addEventListener('error',e=>{if(e.target.matches?.('.humanSeat img'))e.target.remove()},true);
 }
-function seatFields(members){
- const u=gameUI,guests=guestOptions(),seated=new Set(u.seats);
+function seatLabels(members){
+ if(typeof rosterLabels==='function')return rosterLabels(state.agents);
+ // A standalone lobby may have only the table roster.
  const counts=new Map();
  for(const p of members)counts.set(p.name,(counts.get(p.name)||0)+1);
- const choices=[['empty','待分配'],['','我 · 房主'],...guests,...members.map((p,i)=>
-    [memberSeat(p.id),counts.get(p.name)>1?`${p.name} · 成员 ${i+1}`:p.name])];
+ return new Map(members.map((p,i)=>[p.id,counts.get(p.name)>1?p.name+' · 成员 '+(i+1):p.name]));
+}
+function seatFields(members){
+ const u=gameUI,guests=guestOptions(),seated=new Set(u.seats);
+ const labels=seatLabels(members);
+ const choices=[['empty','待分配'],['','我 · 房主'],...guests,...members.map(p=>
+    [memberSeat(p.id),labels.get(p.id)||p.name])];
  return `<div class="seatSetup">${u.seats.map((value,j)=>{
    const member=members.find(p=>p.id===seatMember(value));
    const guest=state.table.online.members.find(m=>'guest:'+m.id===value);
-   const name=member?.name||guest?.name||(value===null?u.hostName.trim()||'我':'');
+   const name=labels.get(member?.id)||member?.name||guest?.name||(value===null?u.hostName.trim()||'我':'');
    const options=choices.map(([k,label,offline])=>{
       const selected=k===(value??'');
       const used=k!=='empty'&&!selected&&seated.has(k||null);
@@ -328,7 +336,7 @@ function seatFields(members){
      <label><span>${j+1} 号</span><select data-seat="${j}" aria-label="${j+1} 号玩家">${options}</select></label>
      <div class="seatIdentity">${value==='empty'?'':gameSeat({id:j+1,name,agent:member?.id},member)}
        ${value===null?`<input id="hostNickname" maxlength="16" value="${esc(u.hostName)}" placeholder="我的昵称" aria-label="房主游戏昵称">`:
-         `<b>${esc(name||'等待入座')}<small>${member?'可用'+(state.agents[member.id]?.model?' · '+esc(state.agents[member.id].model):''):guest?readyGuest(guest)?'已报名':guest.live?'待报名':'等待重连':'可选成员或朋友'}</small></b>`}</div></div>`;
+         `<b>${esc(name||'等待入座')}<small>${member?'可用':guest?readyGuest(guest)?'已报名':guest.live?'待报名':'等待重连':'可选成员或朋友'}</small></b>`}</div></div>`;
  }).join('')}</div>`;
 }
 function seatProblem(){
@@ -369,7 +377,8 @@ function setupForm(){
  ${u.invite?`<div class="gameRow choices">
     <label>邀约游戏<select id="inviteGame">${options([...registeredGames.keys()].map(k=>[k,gameNames[k]]),u.gameType)}</select></label>
     <button data-game="restore_invite">恢复邀约配置</button>
-    <p class="inviteHint">可更换游戏、人数和名单。确认开局后才会使用这份邀约。</p></div>`:''}
+    <button data-game="plain_game">另开普通局</button>
+    <p class="inviteHint">${u.originalInvite?.pledge?'原班成员点亮三座灯塔才算兑现。换人或换游戏请另开普通局。':'可更换游戏、人数和名单。确认开局后才会使用这份邀约。'}</p></div>`:''}
  <div class="gameRow choices">${coop?beaconUI.configuration(options):port?millionsUI.configuration(options):`
  <label>游戏配置<select id="deckSize">${options(Object.entries(boards).map(([k,d])=>[+k,k+' 人 · '+d]),u.size)}</select></label>
  <label>胜利条件<select id="winRule">${options([['屠边','屠边'],['屠城','屠城']],u.win)}</select></label>
@@ -380,6 +389,7 @@ function setupForm(){
  ${state.table.online.members.some(readyGuest)?'<button class="autoSeats" data-net="assign">为已报名的朋友安排座位</button>':''}</div>
  <p>当前可用 ${members.length} 位成员，一张角色卡限一席。${gameViews[u.gameType].tip}</p>
  ${seatFields(members)}
+ ${!u.invite&&count?globalThis.window?.AgentBoardAwayHost?.seats()||'':''}
  <div class="socialChoice"><label><input type="checkbox" id="gameSocial" ${allowSocial&&u.social?'checked':''} ${allowSocial?'':'disabled'}>单机社交局</label>
  <small>${guests?'有在线朋友参与，本局不使用跨局印象。':count<2?'至少选择两位 AI 成员才能开启。':'允许成员参考自己对在场同伴的印象。默认关闭。'}</small></div>
  <div class="gameRow startGame"><small id="seatStatus" role="status">${problem||costHint(count)}</small>
@@ -481,7 +491,7 @@ function modelRunHint(g){
  const use=state?.table?.usage;
  const hidden=use?.hidden||(!gameUI.god&&(g.game_type||'wolf')==='wolf'&&g.status==='playing');
  const detail=hidden?'揭晓后可见':use?.warning?'统计提示':`${use?.total?.calls??0} 次`;
- const button=use?`<button data-game="usage">${icon('database',15)}本局用量 · ${detail}</button>`:'';
+ const button=`<button data-game="usage">${icon('database',15)}本局用量${use?' · '+detail:''}</button>`;
  return g.read_only?button:button+runExplanation(g);
 }
 function runExplanation(g){
@@ -557,6 +567,7 @@ function confirmRoomAction(d,action){
    const table=state?.table,g=table?.game;
    if(!g||gameUI.page!=='room'||gameUI.room!==room||room!==table.room||room!==table.current)return false;
    if((g.game_type||'wolf')!==type)return false;
+   if(action==='resume')return table.away_capped===true&&g.paused&&g.status!=='ended';
    if(action==='finish')return g.status==='playing';
    return action==='skip_review'&&skippable(type)&&g.status==='scoring';
  };
@@ -567,8 +578,18 @@ function confirmRoomAction(d,action){
     closeGameDialog();
     if(!valid()){notify('房间或阶段已变化，请重新确认');return}
     gameUI.roster=false;
-    gamePost(action);
+    if(action==='resume')gamePost(action,{allow_regular_calls:true});
+    else gamePost(action);
  };
+}
+function confirmRegularCalls(){
+ const d=$('#gameDialog');
+ d.innerHTML='<div class="bar">继续这局游戏？</div>'+
+   '<p>本次授权的游戏调用已用完。继续后将按普通牌桌规则调用模型，费用由你承担，原来的调用上限不再生效。</p>'+
+   '<div class="cardActions"><button id="cancelFinish" autofocus>保持暂停</button>'+
+   '<button class="cta" id="confirmFinish">同意计费并继续</button></div>';
+ confirmRoomAction(d,'resume');
+ d.showModal();
 }
 function setupFocus(){
  if(typeof document==='undefined')return;
@@ -794,11 +815,13 @@ gameEl.addEventListener('click',e=>{
     if(state.table.catalog?.legacy)return;
     chooseTable(b.dataset.type||'wolf');
  }
+ if(action==='plain_game'&&u.invite){u.invite=u.originalInvite=null;renderGames();return}
  if(action==='restore_invite'&&u.originalInvite)applyPrefill(u.originalInvite);
  if(action==='fill')fillSeats();
  if(action==='watch'||action==='human')toggleHost(action==='human');
  if(action==='seats')u.roster=!u.roster;
  if(action==='create'){createTable();return}
+ if(action==='resume'&&state.table.away_capped){confirmRegularCalls();return}
  if(action==='pause'||action==='resume'){gamePost(action);return}
  if(action==='skip_review'){
     const kind=state.table.game?.game_type;

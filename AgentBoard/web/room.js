@@ -11,12 +11,27 @@ const roomSetup=(()=>{
    blind:['独立提案','首轮各自作答，一起公开。之后轮流讨论。暂停或插话会舍弃未公开的提案。']
  };
  const dialog=$('#memberDialog');
- let mode='round', draft=[],editing=false,openedTopic=0,chosen=null,threshold=3.5;
+ let mode='round', draft=[],editing=false,openedTopic=0,chosen=null,pinned=null,threshold=3.5;
  const levels=[1,1.5,2,2.5,3,3.5,4,4.5];
  const penalty='每发言一次扣 0.5 分。自上次发言起，其他在场成员都说过话，或其他成员共发言 6 条，扣分就清零。';
  const away=id=>roomNow()?.active_members&&!roomNow().active_members.includes(id);
  const rosterState=room=>JSON.stringify([room?.active_members,!!room?.interview?.unavailable]);
- const valid=()=>!chosen||chosen.every(k=>roomOptions().includes(k));
+ // The default pair becomes explicit as soon as there is a draft. A poll
+ // may invalidate the recipients, but must never substitute someone else.
+ const roster=()=>(pinned||chosen)?.slice();
+ const valid=()=>!(pinned||chosen)||(pinned||chosen).every(k=>roomOptions().includes(k));
+ function pinDraft(text){
+   if(text){
+     pinned??=roomMembers();
+   }else if(pinned){
+     const changed=!valid()&&!chosen;
+     pinned=null;
+     if(changed){
+       $('#stream').innerHTML=lineup(roomMembers());
+       roomUI();showMentions();
+     }
+   }
+ }
  const title=id=>modes[id]?.[0]||modes.round[0];
  const options=()=>Object.keys(modes).filter(k=>k!=='blind'||state.blind);
  const label=(id,i,format)=>{
@@ -34,9 +49,7 @@ const roomSetup=(()=>{
    if(!info)return '';
    if(info.unavailable)return '<section class="interviewNote" role="status"><strong>采访来源已失效或可见范围已变化</strong><p>已发送的消息仍可查看。请从回忆相册重新选择一局。</p></section>';
    const name=id=>{
-     const label=roleName(id);
-     const same=room.members.some(k=>k!==id&&roleName(k)===label);
-     return esc(same?label+' · '+id:label)+(room.active_members&&!room.active_members.includes(id)?'（已退出）':'');
+     return esc(displayName(id))+(room.active_members&&!room.active_members.includes(id)?'（已退出）':'');
    };
    const roles=[];
    if(info.host)roles.push('主持人　'+name(info.host));
@@ -59,7 +72,7 @@ const roomSetup=(()=>{
      分才发言</label><span>${penalty}</span>`;
  }
  function lineup(members){
-   const names=members.map(roleName);
+   const names=members.map(displayName);
    const shown=(names.length>3?names.slice(0,2).join('、')+' 等 '+names.length+' 人':names.join('、'));
    const figures=members.map((id,i)=>`<span class="rosterFigure" style="--place:${i}">${robot(id)}</span>`).join('');
    return `<div class="hero roomHero socialHero">
@@ -107,7 +120,7 @@ const roomSetup=(()=>{
      $$('.mention').forEach(b=>b.hidden=true);
      const controls=picker.querySelector('select');
      const list=`<option value="">${hasLeft?'@ 点名 / 邀回':'@ 点名'}</option>`+members.map(id=>
-       `<option value="${esc(id)}">${away(id)?'邀回 · ':''}${esc(roleName(id))} · ${esc(id)}</option>`).join('');
+       `<option value="${esc(id)}">${away(id)?'邀回 · ':''}${esc(displayName(id))}</option>`).join('');
      if(controls.dataset.options!==list){
        controls.innerHTML=list;controls.dataset.options=list;
      }
@@ -137,9 +150,9 @@ const roomSetup=(()=>{
    dialog.dataset.active=rosterState(roomNow());
    const canMention=!roomNow()?.interview?.unavailable&&!$('#bottom').hidden;
    const member=(k,i)=>{
-     const name=esc(roleName(k)),id=esc(k),left=!editing&&away(k);
+     const name=esc(displayName(k)),id=esc(k),left=!editing&&away(k);
      const move=(by,caption,off)=>`<button type="button" data-shift="${by}" data-seat="${i}" aria-label="${caption}${name}" ${off?'disabled':''}>${icon('next',16)}</button>`;
-     return `<li>${avatar(k)}<div><b>${name}</b><small>${id}</small></div>
+     return `<li>${avatar(k)}<div><b>${name}</b></div>
        <em class="${left?'away':''}">${left?'已退出':label(k,i,format)}</em>
        ${editing?`<div class="seatMoves">${move(-1,'上移',!i)}${move(1,'下移',i===n-1)}
        <button type="button" data-remove-member="${i}" aria-label="移除${name}">${icon('x',16)}</button></div>`:
@@ -150,7 +163,7 @@ const roomSetup=(()=>{
      <small role="status">${editing?n+' / 6 人':active?active.length+' 人在场':n+' 人'}</small><button type="button" class="icon" data-dismiss-room aria-label="关闭">${icon('x')}</button></div>
      <div class="seatBody"><p>${editing?'选择 2–6 位成员。自由聊天中，已退出的成员可用 @ 邀回。':esc((modes[format]?.[1]||'')+details)}</p>
      ${editing?`<div class="seatPool">${available.map((k,i)=>`<button type="button" data-member-index="${i}" data-member-id="${esc(k)}" aria-pressed="${draft.includes(k)}"
-      ${!draft.includes(k)&&n>=6?'disabled':''} title="${esc(roleName(k))} · ${esc(k)}">${avatar(k)}${nameChip(k)}<span>${draft.includes(k)?icon('check',15):icon('plus',15)}</span></button>`).join('')}</div>`:''}
+      ${!draft.includes(k)&&n>=6?'disabled':''} title="${esc(displayName(k))}">${avatar(k)}${nameChip(k)}<span>${draft.includes(k)?icon('check',15):icon('plus',15)}</span></button>`).join('')}</div>`:''}
      ${editing?'<h3>'+(format==='free'?'成员顺序':'发言顺序')+'</h3>':''}
      <ol class="seatOrder">${draft.map(member).join('')}</ol></div>
      ${editing?`<div class="cardActions"><small>${n<2?'再选 '+(2-n)+' 位才能开始':n===6?'已选满 6 位':'可用箭头调整顺序'}</small>
@@ -166,7 +179,7 @@ const roomSetup=(()=>{
  function open(){
    if(!isRoom()||!isRendered()||pending||controlPending)return;
    editing=!roomNow();
-   draft=roomMembers().slice();
+   draft=editing?roomMembers().filter(k=>roomOptions().includes(k)):roomMembers().slice();
    openedTopic=roomNow()?.id||0;
    renderPicker();
    dialog.showModal();
@@ -179,6 +192,7 @@ const roomSetup=(()=>{
    }
    pair=draft.slice();
    chosen=pair;
+   if(pinned)pinned=pair;
    dialog.close();
    $('#stream').innerHTML=lineup(pair);
    roomUI();showMentions();
@@ -239,5 +253,5 @@ const roomSetup=(()=>{
    $('#modeHelp').innerHTML=help();
    roomUI();
  });
- return {lineup,interview,sync,valid,config:()=>({members:roomMembers(),mode,...(mode==='free'?{threshold}:{})}),title};
+ return {lineup,interview,sync,valid,roster,pinDraft,config:()=>({members:roomMembers(),mode,...(mode==='free'?{threshold}:{})}),title};
 })();

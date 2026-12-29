@@ -71,9 +71,6 @@ textarea::placeholder,input::placeholder{color:var(--muted);opacity:.82}
 input:not([type=range],[type=checkbox]),#instructions{border:1px solid var(--edge);height:39px;width:100%;padding:8px 11px;outline:none;background:var(--bg);border-radius:9px;font-size:14px}
 #instructions{resize:vertical;display:block;min-height:72px;height:92px;line-height:1.65;font-size:13px}
 .fields input:focus,#instructions:focus,#filter:focus{border-color:#a38dec;box-shadow:0 0 0 2px #7354ef11}
-#effort{display:flex;border-radius:9px;background:var(--quiet);padding:3px}
-#effort button{flex:1;height:32px;padding:0 2px;white-space:nowrap;border-radius:7px;font-size:13px;color:var(--muted)}
-#effort button.on{color:var(--violet);font-weight:650;box-shadow:0 1px 5px #2b234014;background:var(--surface)}
 output{color:var(--violet);background:var(--soft);padding:1px 9px;border-radius:6px}
 input[type=range]{appearance:none;width:100%;margin:4px 0 7px;display:block;border-radius:4px;height:5px;background:linear-gradient(to right,var(--accent) var(--pos),var(--edge) var(--pos));cursor:pointer}
 input[type=range]::-webkit-slider-thumb{appearance:none;border:2px solid var(--accent);background:white;width:15px;height:15px;border-radius:50%;box-shadow:0 1px 3px #32116820}

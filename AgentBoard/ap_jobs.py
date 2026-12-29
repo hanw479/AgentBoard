@@ -26,7 +26,7 @@ Only the local business result is fenced. initialize is for workspace startup,
 never for each HTTP connection. See ap_feed for AP1 and all storage contracts.
 """
 import sqlite3
-from contextlib import contextmanager
+from contextlib import contextmanager, ExitStack
 from copy import deepcopy
 from datetime import date, datetime
 from time import monotonic, perf_counter_ns, sleep
@@ -269,7 +269,8 @@ def status(c, ctx, payload):
     result.update(rev=cfg["rev"], mode="manual" if not cfg["enabled"] else
                   "paused" if cfg["paused"] else "active",
                   room_limit=cfg["room_limit"], day_limit=cfg["day_limit"],
-                  remaining_today=max(0, cfg["day_limit"] - totals["attempts"]),
+                  remaining_today=(ctx.away.remaining(ctx, cfg["day_limit"]) if getattr(ctx, "away", None)
+                                   else max(0, cfg["day_limit"] - totals["attempts"])),
                   caps={"posts": 1, "comments": 2, "invites": 1, "room": 4, "day": 20},
                   day=day, today=dict(totals), states=counts, queued=counts.get("queued", 0),
                    latency=dict(measured=measured, average_ms=round(average) if measured else None),
@@ -280,7 +281,7 @@ def status(c, ctx, payload):
     return result
 
 
-def queue(c, ref, room, parent_id=None):
+def queue(c, ref, room, parent_id=None, *, ctx=None):
     """For new confirmations and visible statements only, never for likes or reads."""
     cfg = config(c)
     kind = "posts" if parent_id is None else "comments"
@@ -294,8 +295,10 @@ def queue(c, ref, room, parent_id=None):
     if parent_id is None and c.execute("""SELECT 1 FROM ap_job_tasks WHERE room=? AND
             parent_id IS NULL AND state IN ('queued','running')""", (room,)).fetchone():
         return False
-    require_one(c.execute("""INSERT INTO ap_job_tasks(room,memory_id,source_rev,parent_id)
+    task = require_one(c.execute("""INSERT INTO ap_job_tasks(room,memory_id,source_rev,parent_id)
                           VALUES(?,?,?,?)""", (room, ref["memory_id"], ref["rev"], parent_id)))
+    if away := getattr(ctx, "away", None):
+        away.enroll(ctx, task.lastrowid, ref, parent_id)
     return True
 
 
@@ -342,7 +345,7 @@ def _invite_games(ctx, job, member):
     return games
 
 
-def _claim(c, ctx, feed, retry_of):
+def _claim(c, ctx, feed, retry_of, *, selection=None):
     actor = owner(ctx)
     check(getattr(ctx, "method", "POST") == "POST", "forbidden")
     cfg = config(c)
@@ -351,7 +354,7 @@ def _claim(c, ctx, feed, retry_of):
     start = now(ctx)
     day = _day(ctx, start)
     cancel(c, "state='running' AND started<=?", (start - TIMEOUT,))
-    pending = _candidate(c, retry_of)
+    pending = _candidate(c, retry_of) if selection is None else selection[0]
     if pending is None:
         if c.execute("SELECT 1 FROM ap_job_tasks WHERE state='running'").fetchone():
             return error(Fault("busy"))
@@ -365,11 +368,14 @@ def _claim(c, ctx, feed, retry_of):
         check(cfg["posts" if post else "comments"], "stale")
         check(stats["attempts"] < cfg["room_limit"] and
               (not stats["posts"] if post else stats["comments"] < 2), "limit")
-        plan, scope = feed.prepare(c, ctx, pending)
+        plan, scope = (feed.prepare(c, ctx, pending) if selection is None or selection[1] is None
+                       else selection[1:])
         offer = _offer(ctx, pending, plan["member"]) if cfg["invites"] else None
         if offer:
             plan["offer"] = offer
         can_invite = cfg["invites"] and not offer and not stats["invites"] and callable(getattr(ctx, "propose", None))
+        if "away" in plan:
+            can_invite = can_invite and "invite" in plan["away"]["actions"]
         if can_invite:
             games = _invite_games(ctx, pending, plan["member"])
             if games:
@@ -455,7 +461,11 @@ def _recheck(c, ctx, feed, job, actor, plan, scope):
     post = job["parent_id"] is None
     check((cfg["posts"] and not stats["posts"]) if post else
           (cfg["comments"] and stats["comments"] < 2), "limit")
-    current, recipients = feed.prepare(c, ctx, job)
+    if "away" in plan:
+        check(getattr(ctx, "away", None) and ctx.away.authorized(ctx, job, plan), "stale")
+        current, recipients = feed.prepare(c, ctx, job, selected=job["member"])
+    else:
+        current, recipients = feed.prepare(c, ctx, job)
     check((scope is None or recipients == scope) and all(plan.get(k) == v for k, v in current.items()), "stale")
     if cfg["invites"]:
         check(_offer(ctx, job, job["member"]) == plan.get("offer"), "stale")
@@ -523,6 +533,8 @@ def _finish(c, ctx, feed, claim, result, failure, tokens):
                 response = ctx.decline(c, job["member"], ref, plan["offer"], job["id"])
                 check(isinstance(response, dict) and response.get("ok") is True, "unavailable")
             receipt["data"]["invited"] = invite
+            if "away" in plan:
+                receipt["data"]["declined"] = decline
         return receipt
     except sqlite3.Error:
         # A database failure must roll back the whole settlement. Treating
@@ -534,6 +546,11 @@ def _finish(c, ctx, feed, claim, result, failure, tokens):
 
 def step(transaction, generate, *, retry_of=None):
     """Run at most one paid attempt, returning an AP1 envelope. Not an HTTP read."""
+    with ExitStack() as scope:
+        return _step(transaction, generate, retry_of, scope)
+
+
+def _step(transaction, generate, retry_of, scope):
     import ap_feed  # Only the executor needs feed projection and publication.
     tokens = None
 
@@ -545,7 +562,15 @@ def step(transaction, generate, *, retry_of=None):
         check(callable(generate), "unavailable")
         with transaction() as (c, ctx):
             check(c.in_transaction, "internal")
-            claim = _claim(c, ctx, ap_feed, retry_of)
+            away = getattr(ctx, "away", None)
+            if away:
+                try:
+                    scope.enter_context(away.inference_slot())
+                except sqlite3.Error as exc:
+                    if _busy(exc):
+                        return dict(error(Fault("busy")), wait=5)
+                    raise
+            claim = away.claim(ctx, retry_of) if away else _claim(c, ctx, ap_feed, retry_of)
         if isinstance(claim, dict):
             return claim
         result = failure = None
@@ -559,6 +584,10 @@ def step(transaction, generate, *, retry_of=None):
             failure = "failed"
         elapsed = (perf_counter_ns() - start) // 1_000_000
     except Exception as exc:
+        # No inference has started. A delayed wake must survive a transient
+        # BEGIN / COMMIT failure even if no browser is left to notify us.
+        if retry_of is None and _busy(exc):
+            return dict(error(exc), wait=5)
         return error(exc)
 
     # Recheck the original reservation and live authority in a fresh transaction.
@@ -576,12 +605,16 @@ def step(transaction, generate, *, retry_of=None):
             with transaction() as (c, ctx):
                 entered = True
                 check(c.in_transaction, "internal")
+                if "gathering" in plan:
+                    return away.finish_turn(ctx, claim, result, failure, tokens, elapsed)
                 receipt = _finish(c, ctx, ap_feed, claim, result, failure, tokens)
                 # A revoked request may still return. Record its cost, never revive its output.
                 c.execute("""UPDATE ap_job_tasks SET elapsed_ms=?
                              WHERE id=? AND version=? AND started=? AND room=? AND member=?
                              AND elapsed_ms IS NULL AND state IN ('done','silent','failed','uncertain','discarded')""",
                           (elapsed, job["id"], job["version"] + 1, job["started"], job["room"], job["member"]))
+                if away:
+                    away.settled(ctx, claim, receipt)
                 return receipt
         except Exception as exc:
             if entered:

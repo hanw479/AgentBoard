@@ -1,0 +1,62 @@
+/* Workbench-only shell. The five views own the content inside .ab6Content. */
+header nav:has(#ab6Nav){gap:clamp(4px,1vw,18px);overflow-x:auto;scrollbar-width:thin}
+header nav:has(#ab6Nav) button{flex:none;white-space:nowrap}
+#ab6MemberHome{
+  margin-left:auto;min-height:36px;padding:0 8px;color:var(--violet);font-size:13px;
+  font-weight:600;letter-spacing:normal;white-space:nowrap
+}
+#ab6Dialog{
+  --ab6-secondary:color-mix(in srgb,var(--muted) 60%,var(--ink));
+  width:min(66rem,calc(100vw - 48px));max-width:none;
+  height:min(50rem,calc(100dvh - 64px));max-height:none;
+  padding:0;border:1px solid var(--edge);border-radius:20px;
+  background:var(--surface);color:var(--ink);overflow:hidden;
+  box-shadow:0 20px 72px #17142d29,0 4px 16px #17142d12
+}
+#ab6Dialog[open]{display:grid;grid-template-rows:auto auto minmax(0,1fr)}
+#ab6Dialog::backdrop{background:#13112c58}
+.ab6Bar,.ab6Sections{display:flex;align-items:center;min-width:0;padding-inline:clamp(16px,3vw,36px)}
+.ab6Bar{padding-block:10px 4px;gap:6px}
+#ab6Title{margin-right:auto;font-size:1.25rem;letter-spacing:.02em}
+.ab6Bar button{min-height:44px;min-width:44px;color:var(--ab6-secondary);padding:0 10px}
+.ab6Bar .ab6Close{margin-right:-10px}
+.ab6Sections{gap:clamp(8px,1.6vw,24px);flex-wrap:wrap;border-bottom:1px solid var(--edge)}
+.ab6Sections button{
+  min-width:0;min-height:44px;padding-inline:4px;
+  color:var(--ab6-secondary);font-weight:600;border-radius:0;
+  border-bottom:3px solid transparent
+}
+.ab6Sections button[aria-pressed="true"]{color:var(--violet);border-color:currentColor}
+.ab6Bar button,.ab6Sections button,#ab6Nav,#ab6MemberHome{transition:none}
+.ab6Body{min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.ab6Content{display:flow-root;min-width:0;max-width:100%;padding:clamp(16px,3vw,36px);overflow-wrap:anywhere}
+.ab6Content[inert]{display:none}
+.ab6Body:has(>.ab6Content[inert])::before{display:block;padding:clamp(16px,3vw,36px)}
+.ab6Body:has(>.ab6Content[inert])::before,.ab6Content[aria-busy="true"]:empty::before{
+  content:"正在读取…";color:var(--ab6-secondary)
+}
+.ab6Notice{padding:2rem;color:var(--ab6-secondary)}
+.ab6Notice button{min-height:44px;padding:0 1rem;background:var(--soft);color:var(--violet)}
+#ab6Dialog :focus-visible{outline:2px solid var(--violet);outline-offset:2px}
+#ab6Dialog .ab6Sections :focus-visible{outline-offset:-2px}
+@media(max-width:790px){
+  #ab6Dialog{
+    margin:0;width:100%;height:100dvh;border:0;border-radius:0;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)
+  }
+  .ab6Sections{gap:0 8px}
+  .ab6Sections button{font-size:.875rem;flex:1 0 auto}
+  .ab6Bar{padding-top:4px}
+}
+@media(max-width:500px){
+  .ab6Sections{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 4px;padding-inline:12px}
+  .ab6Sections button{padding-inline:2px;overflow-wrap:anywhere}
+  .ab6Content{padding:14px 12px 24px}
+}
+@media(prefers-reduced-motion:reduce){
+  #ab6Dialog,#ab6Dialog *{scroll-behavior:auto}
+  #ab6Dialog .ab6Notice button,button[data-game="plain_game"]{transition:none}
+}
+
+.ab6Bar .ab6Settings{color:var(--violet);font-weight:600}
+.ab6Bar .ab6Settings:disabled{color:var(--ab6-secondary)}

@@ -16,6 +16,7 @@ from lore_context import ContextBudgetError
 import classic_lore
 import lore_shelf
 import member_context
+import model_access
 import trpg
 import trpg_lore
 from trpg_store import Archive
@@ -42,18 +43,23 @@ class _Roster(dict):
         self.members = tuple(trpg.participants(campaign))
         team = service._team()
         super().__init__((key, deepcopy(team[key])) for key in self.members if key in team)
+        # A previous event may have more witnesses than the current party. Keep
+        # only their availability for evidence checks, never their card or model.
+        self._witnesses = {k: {"enabled": v.get("enabled", True)} for k, v in team.items()
+                           if k not in self and not service.standalone}
         self.used = {}
 
     def projection(self, agent):
         if agent not in self.used:
             with _board(self.service.board) as db:
                 self.used[agent] = member_context.prepare(
-                    db, self, agent, self.members, scene="campaign", restricted=False)
+                    db, self._witnesses | self, agent, self.members, scene="campaign", restricted=False,
+                    workspace_campaign=not self.service.standalone)
         return self.used[agent]
 
     def verify(self):
         fresh = self.service._team()
-        if any(self.get(k) != fresh.get(k) for k in self.members):
+        if any(not model_access.same_member(self.get(k), fresh.get(k)) for k in self.members):
             raise StaleTurn
         if self.used:
             with _board(self.service.board) as db:
@@ -117,7 +123,7 @@ class Campaigns:
                 name = trpg.member_name(team, agent)
             except ValueError:
                 continue
-            cards[agent] = dict(name=name, avatar=versions.get(agent, ""), model=team[agent]["model"])
+            cards[agent] = dict(name=name, avatar=versions.get(agent, ""))
         return cards
 
     def thumbnail(self, agent, version):
@@ -157,6 +163,17 @@ class Campaigns:
             job = self.jobs.get(key)
             error_rev, error = self.errors.get(key, (None, ""))
             team = self._team() if campaign["mode"] == "ai" else {}
+            # A blocked seat must not erase everyone's public names. Keep
+            # the projection restricted to enabled participants in this save.
+            names = {}
+            if campaign["mode"] == "ai":
+                participants = set(trpg.participants(campaign))
+                for member in team:
+                    if member in participants and team[member].get("enabled", True) is True:
+                        try:
+                            names[member] = trpg.member_name(team, member)
+                        except ValueError:
+                            continue  # A malformed or missing card has no display name.
             blocked = ""
             try:
                 trpg.require_distinct(campaign, team)
@@ -165,8 +182,7 @@ class Campaigns:
                 team = {}
             return dict(id=key, rev=rev, updated=updated, game=trpg.view(campaign, reveal, team=team),
                         blocked_reason=blocked,
-                        agent_names={key: trpg.member_name(team, key) for key in trpg.participants(campaign)}
-                                    if team else {},
+                        agent_names=names,
                         usage=self.archive.usage(db),
                         checkpoints=self.archive.checkpoints(db), job=job.token if job else "",
                         running=job.action if job else "", stopping=bool(job and job.cancel.is_set()),

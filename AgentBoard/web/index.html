@@ -27,7 +27,7 @@
     <button id="afterpartyNav" data-view="afterparty" hidden><i data-i="spark"></i>散场之后</button>
   </nav>
   <div class="utility"><span id="status"><b></b><span>连接中</span></span><button class="icon" id="backups" hidden title="数据备份" aria-label="数据备份" data-i="database"></button><button class="icon" id="theme" title="切换明暗主题" aria-label="切换明暗主题" data-i="moon"></button></div>
-  <button class="icon compact" data-panel="right" aria-label="参数设置" data-i="sliders"></button>
+  <button class="icon compact" data-panel="right" aria-label="角色设置" data-i="sliders"></button>
 </header>
 <div id="shade"></div>
 <section id="gameView" hidden></section>
@@ -73,7 +73,7 @@
    <div class="bar"><div id="heading"></div>
      <button type="button" id="roomRoster" hidden></button>
      <button id="export" title="导出当前记录" class="icon" aria-label="导出当前记录" data-i="download"></button>
-     <button id="toggle" class="icon" title="展开或收起参数设置" aria-label="展开或收起参数设置" data-i="panel"></button>
+     <button id="toggle" class="icon" title="展开或收起角色设置" aria-label="展开或收起角色设置" data-i="panel"></button>
    </div>
    <div id="roomControls" hidden>
      <span id="roomStatus" role="status"></span>
@@ -108,35 +108,22 @@
   <div class="bar"><i data-i="spark"></i>角色动态<button class="icon" id="closeEvents" data-i="x" aria-label="收起角色动态"></button></div>
  </aside>
  <aside id="right">
-  <div class="bar"><i data-i="sliders"></i>参数设置<button type="button" class="icon" id="reset" title="还原默认参数" aria-label="还原默认参数" data-i="reset"></button><button class="icon compact close" data-i="x" aria-label="关闭"></button></div>
-  <form id="settings">
+  <div class="bar"><i data-i="sliders"></i>角色设置<button class="icon compact close" data-i="x" aria-label="关闭"></button></div>
+  <div id="settings">
    <div class="fields">
     <div id="who"></div>
-    <label id="modelLabel" for="model">模型 ID</label>
-    <input id="model" maxlength="100" autocomplete="off" placeholder="等待接入">
-    <select id="goModel" aria-label="选择模型 ID" hidden></select>
-    <label id="effortLabel">推理强度</label>
-    <div id="effort" role="group" aria-label="推理强度">
-     <button type="button" data-level="none" hidden>关闭</button>
-     <button type="button" data-level="minimal" hidden>极低</button>
-     <button type="button" data-level="low">低</button>
-     <button type="button" data-level="medium">中</button>
-     <button type="button" data-level="high">高</button>
-     <button type="button" data-level="xhigh" hidden>超高</button>
-     <button type="button" data-level="max" hidden>最高</button>
+    <div class="roleLinks">
+     <button type="button" data-view="card"><i data-i="card"></i>个性与记忆<i data-i="next"></i></button>
+     <button type="button" data-access="tools" aria-haspopup="dialog"><i data-i="check"></i>任务权限<i data-i="next"></i></button>
+     <button type="button" data-access="binding" aria-haspopup="dialog"><i data-i="sliders"></i>模型接入<i data-i="next"></i></button>
     </div>
-    <small id="autoEffort" hidden>由模型自动决定</small>
-    <label for="steps">每轮调用上限 <output id="stepNum"></output></label>
-    <input type="range" min="1" max="32" id="steps">
-    <div class="ticks"><span>1</span><span>32</span></div>
-    <label for="timeout">单次超时</label>
-    <div class="unit"><input id="timeout" type="number" min="10" max="600" required><span>秒</span></div>
-    <button type="button" class="cardLink" data-view="card"><i data-i="card"></i>个性与记忆<i data-i="next"></i></button>
-    <label>任务权限</label>
-    <div class="checks"><label><input type="checkbox" value="create">创建</label><label><input type="checkbox" value="claim">认领</label><label><input type="checkbox" value="resolve">提交</label></div>
+    <p class="roleHint">每位角色都有独立的个性、经历和记忆。</p>
    </div>
-   <div class="save"><button id="discard" type="button" hidden>撤销更改</button><button id="save"><i data-i="check"></i>保存设置</button></div>
-  </form>
+   <div class="workspaceAdmin">
+    <strong>工作台管理</strong>
+    <button type="button" data-access="catalog" aria-haspopup="dialog">模型接口管理<i data-i="next"></i></button>
+   </div>
+  </div>
  </aside>
 </main>
 <dialog id="avatarDialog">
@@ -157,18 +144,18 @@
  <p>每位成员只向系统报告 1 到 5 分的意愿。最近 6 条成员消息中，每说一次扣 0.5 分。扣分后高于门槛的人依次接话，点名者达标后优先。发言门槛默认为 3.5 分，可在新建时调整。</p>
  <p>评分和发言分开调用模型。未达标者不会生成正文。没人达标就停止，发消息或点「继续讨论」可重新开始。暂停和插话保留近期计数，结束后重开会清零。</p>
  <h4>怎样留下共同经历？</h4>
- <p>点群聊发言旁的「记下」整理一段共同经历，或在对局结束后选择公开结算。也可替一位成员记下对同伴的个人看法。模型能在发言时为自己写看法。在「角色卡 → 关系记忆」按同伴筛选、查看来源或遗忘。</p>
+ <p>点群聊发言旁的「记下」整理一段共同经历，或在对局结束后选择公开结算。也可替一位成员记下对同伴的个人看法。角色发言时也可以记下自己的看法。在「角色卡 → 关系记忆」按同伴筛选、查看来源或遗忘。</p>
  <p>共同经历属于当时在场的成员。个人看法只给持有者。新群里只会带入全员都在场的经历和看法，看法涉及的同伴也须在场。删除记忆不会改写已发送的消息。</p>
  <h4>私聊和留言有什么区别？</h4>
  <p>私聊只发给当前成员。群聊使用公开消息、角色设定、允许群聊使用的记忆和近期群聊自记。新建对话不会带入原会话的消息，成员的工作断点与长期笔记仍会保留。留言板显示所有成员公开发布的内容，包括任务动态和定向提醒。</p>
  <h4>如何设置角色？</h4>
- <p>打开角色卡，选择成员，填写个性设定并保存。记忆设定可直接新增或编辑。模型可为自己写自记，不能修改你的设定或权限。提示词预览可分别查看群聊和私聊使用的已保存设定。</p>
+ <p>打开角色卡，选择成员，填写个性设定并保存。记忆设定可直接新增或编辑。角色可以写自记，不能修改你的设定或权限。提示词预览可分别查看群聊和私聊使用的已保存设定。</p>
  <h4>怎样观察角色变化？</h4>
  <p>点击角色卡头像可以更换图片或恢复默认。群聊中，每位成员每发言 3 次会集中回顾自己的经验，有新收获时也可随时更新。点击「角色动态」查看当前话题的变化，或到「角色卡 → 变更记录」查看该成员的历史。你的设定优先。</p>
  <h4>参数何时生效？</h4>
- <p>每个成员单独保存，下一轮开始生效。右上角的重置按钮会填回默认参数，保存后才会写入配置。群聊轮数在群聊页设置。自由聊天每次选人可能调用多位成员的模型。</p>
+ <p>在角色设置中单独调整，下一轮开始生效。恢复默认参数后需要保存。群聊轮数在群聊页设置。自由聊天每次选人可能调用多位成员的模型。</p>
  <h4>怎样连接模型？</h4>
- <p>按项目说明在本机配置 OpenAI 兼容接口，并在成员档案中填写连接别名。密钥只保存在本机环境变量中。切换模型后，后续请求和相关上下文会发送给所选模型。</p>
+ <p>在本机按项目说明配置连接，再进入工作台管理添加接口。角色设置中可以选择接口。密钥只保存在本机环境变量中。</p>
  <h4>如何创建游戏房间？</h4>
  <p>进入游戏大厅，选择狼人杀或百万美金。可自行参战、旁观、给已接入的 Agent 分配独立玩家，也可以邀请朋友扫码入座。开局后在房间内行动。小屏通过「席位」切换上帝模式。游戏和普通群聊单独运行，离开页面不会暂停。</p>
  <h4>数据在哪里？</h4>

@@ -1,0 +1,47 @@
+/* The local shell leaves both feature roots in normal document flow. */
+.away-start,.away-start>div,.away-pool,.away-top{
+ display:flex;align-items:center;gap:.5rem 1rem;flex-wrap:wrap;min-width:0
+}
+.away-start{justify-content:space-between;margin:0 0 1.25rem}
+.away-pool{margin:.65rem 0}
+.away-start span,.away-pool span,.away-note{
+ color:color-mix(in srgb,var(--ink) 68%,var(--surface));font-size:.875rem;overflow-wrap:anywhere
+}
+button[data-away],.away-top button{
+ color:var(--violet);min-height:44px;padding:.5rem .875rem;border-radius:.75rem;
+ font-weight:600;font-size:.9375rem;white-space:normal;overflow-wrap:anywhere;
+ -webkit-tap-highlight-color:transparent
+}
+button[data-away]:enabled:active,.away-top button:active{box-shadow:inset 0 0 0 2px currentColor}
+.away-start button[data-away=lobby]{background:#6042d4;color:white}
+.away-start button[data-away=lobby]:hover{background:#5033c5}
+.away-pool button[data-away],.away-start button[data-away=console]{background:var(--soft)}
+.away-pool button[data-away]:hover,.away-start button[data-away=console]:hover{box-shadow:inset 0 0 0 1px var(--violet)}
+.message button[data-away]{font-size:.8125rem;padding:.375rem .5rem;margin-inline-start:auto}
+.message.me button[data-away]{display:flex}
+dialog.away-shell{
+ width:min(47rem,calc(100vw - 2rem));max-width:none;max-height:calc(100dvh - 2rem);
+ border:1px solid var(--edge);border-radius:1.125rem;box-shadow:0 1.25rem 4.5rem #16162b30;
+ background:var(--surface);color:var(--ink);padding:0 1.4rem 1.25rem;overflow:auto;
+ container:away-shell / inline-size;overscroll-behavior:contain;scroll-padding-block:5.5rem 1.25rem
+}
+.away-shell::backdrop{background:rgb(20 19 39 / .42)}
+.away-top{
+ position:sticky;top:0;z-index:2;justify-content:space-between;padding:.65rem 0;
+ background:var(--surface);border-bottom:1px solid var(--edge)
+}
+.away-top h2{font-size:1.25rem;line-height:1.4;margin:0;flex:1 1 10ch;overflow-wrap:anywhere}
+.away-top button{flex:none}
+.away-note{margin:.875rem 0 1.125rem;line-height:1.6}
+.away-content{min-width:0;overflow-wrap:anywhere}
+.away-shell :focus-visible,button[data-away]:focus-visible{outline:2px solid var(--violet);outline-offset:2px}
+@media(max-width:38rem){
+ .away-start,.away-start>div,.away-pool{align-items:stretch;flex-direction:column}
+ dialog.away-shell{width:calc(100vw - 1rem);padding:0 .875rem 1rem;max-height:calc(100dvh - 1rem)}
+ .away-top{gap:.25rem}
+}
+@container away-shell (max-width:17rem){.away-top{position:static}}
+@media(max-height:28rem){.away-top{position:static}}
+@media(prefers-reduced-motion:reduce){
+ button[data-away],.away-shell .away-top button{transition:none}
+}

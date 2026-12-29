@@ -45,9 +45,12 @@ def _positive(value):
 
 
 def _origin(source, origin):
-    if source not in ("room", "game"):
+    if source == "campaign":
+        fields = ("campaign", "rev")
+    elif source in ("room", "game"):
+        fields = ("topic", "line") if source == "room" else ("room", "round")
+    else:
         raise ValueError("经历来源无效")
-    fields = ("topic", "line") if source == "room" else ("room", "round")
     if not isinstance(origin, dict) or set(origin) != set(fields):
         raise ValueError("经历来源字段错误")
     return source, _positive(origin[fields[0]]), _positive(origin[fields[1]])
@@ -128,8 +131,13 @@ def _records(c, rows):
         _positive(r["id"])
         _positive(r["rev"])
         room, item = r.pop("origin_id"), r.pop("origin_item")
-        r["origin"] = (dict(topic=room, line=item) if r["source"] == "room"
-                       else dict(room=room, round=item))
+        if r["source"] == "campaign":
+            r["origin"] = dict(campaign=room, rev=item)
+            if r["kind"] != "event" or r["rev"] != 1:
+                raise ValueError("战役纪念只允许保留一次确认的共同经历")
+        else:
+            r["origin"] = (dict(topic=room, line=item) if r["source"] == "room"
+                           else dict(room=room, round=item))
         _origin(r["source"], r["origin"])
         r["witnesses"] = participants[r["id"]]
         _check(r["kind"], r["owner"], r["peer"], r["writer"], r["witnesses"])
@@ -207,6 +215,9 @@ def save(c, *, kind, source, origin, witnesses, body, owner="", peer="", writer=
     key = (*_origin(source, origin), kind, owner, peer)
     body = _body(body)
     encoded = _encode_tags(tags, kind, writer)
+    if source == "campaign":
+        from ab6_campaign import evidence
+        evidence(c, dict(origin=origin, kind=kind, writer=writer, rev=1, body=body, witnesses=list(witnesses)))
     if source == "game" and kind == "impression":
         if writer != "user" or game_event(c, origin)["witnesses"] != list(witnesses):
             raise ValueError("看法与已确认结算的在场成员不符")
@@ -243,7 +254,7 @@ def _changed(c, cursor, id, rev):
 def revise(c, id, rev, body, *, tags=_OMITTED):
     """A manual edit takes ownership, including edits of a model's observations."""
     row = get(c, id)
-    if row["source"] == "game" and row["kind"] == "event":
+    if row["source"] in ("game", "campaign") and row["kind"] == "event":
         raise ValueError("公开结算由原局提供，可以遗忘，不能修改")
     encoded = _encode_tags(tags, row["kind"], "user")
     cursor = c.execute("""UPDATE bond_memories SET body=?,tags=?,writer='user',rev=rev+1,
@@ -262,6 +273,13 @@ def forget(c, id, rev):
             AND kind COLLATE BINARY='impression'""", _origin("game", row["origin"])))
     cursor = c.execute("DELETE FROM bond_memories WHERE id=? AND rev=?", (_positive(id), _positive(rev)))
     _changed(c, cursor, id, rev)
+    if row["source"] == "campaign":
+        require_one(c.execute("DELETE FROM ab6_campaigns WHERE id=? AND rev=?",
+                              (row["origin"]["campaign"], row["origin"]["rev"])))
+    if row["source"] == "game" and c.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='ab6_pledges'").fetchone():
+        # Some legacy callers have foreign_keys off.
+        c.execute("DELETE FROM ab6_pledges WHERE memory_id=?", (id,))
     marks = ",".join("?" for _ in ids)
     if len(ids) > 1:
         deleted = c.execute(f"DELETE FROM bond_memories WHERE id IN ({marks})", ids)
@@ -274,7 +292,7 @@ def forget(c, id, rev):
     return {"id": id, "rev": rev + 1, "deleted": True}
 
 
-def history(c, agent, *, peer=None, before=None, limit=30):
+def history(c, agent, *, peer=None, before=None, limit=30, profiles=None):
     """Newest creation first. Editing a record does not disturb pagination."""
     _member(agent)
     if _positive(limit) > 100 or (peer is not None and _member(peer) == agent):
@@ -291,11 +309,19 @@ def history(c, agent, *, peer=None, before=None, limit=30):
     if before is not None:
         query += " AND w.memory<?"
         params.append(_positive(before))
-    rows = c.execute(query + " ORDER BY w.memory DESC LIMIT ?", (*params, limit + 1)).fetchall()
-    return {"items": _records(c, rows[:limit]), "more": len(rows) > limit}
+    cursor = c.execute(query + " ORDER BY w.memory DESC", params)
+    items = []
+    while len(items) <= limit and (batch := cursor.fetchmany(limit + 1 - len(items))):
+        for item in _records(c, batch):
+            if item["source"] == "campaign":
+                from ab6_campaign import visible
+                if not visible(c, item, profiles, (agent,)):
+                    continue
+            items.append(item)
+    return {"items": items[:limit], "more": len(items) > limit}
 
 
-def _source_check(c):
+def _source_check(c, profiles=None, audience=()):
     """Reuse verified rounds only within this read. A later commit must check again."""
     @lru_cache(maxsize=16)
     def rounds(room):
@@ -307,6 +333,9 @@ def _source_check(c):
             return {}
 
     def valid(record):
+        if record["source"] == "campaign":
+            from ab6_campaign import visible
+            return visible(c, record, profiles, audience)
         if record["source"] != "game":
             return True
         origin = record["origin"]
@@ -320,7 +349,7 @@ def _source_check(c):
     return valid
 
 
-def context(c, agent, members=None):
+def context(c, agent, members=None, *, profiles=None, campaigns=True):
     """Bound each kind separately, after requiring that everyone present witnessed it."""
     _member(agent)
     others = []
@@ -335,7 +364,9 @@ def context(c, agent, members=None):
     query += """ AND EXISTS (SELECT 1 FROM bond_witnesses p
                              WHERE p.memory=w.memory AND p.agent COLLATE BINARY=? LIMIT 1)""" * len(others)
     args = [agent, *others]
-    valid = _source_check(c)
+    if not campaigns or not others:
+        query += " AND m.source<>'campaign'"
+    valid = _source_check(c, profiles, members or ())
 
     def recent(sql, params):
         cursor = c.execute(sql + " ORDER BY w.memory DESC", params)
@@ -366,9 +397,9 @@ def copies(text, records, *, extra=None):
     return any(text.strip() == value or len(value) >= 4 and value in text for value in values)
 
 
-def current(c, records):
+def current(c, records, *, profiles=None):
     """Check only the exact records used by a pending response, inside its transaction."""
-    valid = _source_check(c)
+    valid = _source_check(c, profiles)
     for record in records:
         if not isinstance(record, dict):
             return False

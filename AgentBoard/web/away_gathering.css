@@ -1,0 +1,160 @@
+/* The host supplies colors and the outer sheet. Reflow against the sheet, not the viewport. */
+.away-gathering {
+  --g-ink: var(--ink, #232132);
+  --g-paper: var(--surface, #fff);
+  --g-edge: var(--edge, #e9e9f0);
+  --g-soft: var(--soft, #f0edff);
+  --g-action: color-mix(in srgb, var(--violet, #694bdc) 90%, var(--g-ink));
+  --g-subtle: color-mix(in srgb, var(--muted, #838393) 55%, var(--g-ink));
+  --g-outline: color-mix(in srgb, var(--g-ink) 48%, var(--g-paper));
+  container: away-gathering / inline-size;
+  max-inline-size: 48rem;
+  min-inline-size: 0;
+  margin-inline: auto;
+  padding: .5rem .375rem max(1rem, env(safe-area-inset-bottom));
+  color: var(--g-ink);
+  text-align: start;
+  overflow-wrap: anywhere;
+  font-size: .9375rem;
+  line-height: 1.55;
+}
+.away-gathering * { min-inline-size: 0; box-sizing: border-box; }
+.away-gathering :is(h2,h3,p,legend) { margin: 0; color: inherit; }
+.away-gathering h2 { font-size: 1.25rem; letter-spacing: -.02em; }
+.away-gathering h3 { font-size: 1.0625rem; }
+.away-gathering :is(.away-gathering-note,.away-gathering-notice) {
+  color: var(--g-subtle);
+  font-size: .875rem;
+}
+.away-gathering :is(.away-gathering-row,.away-gathering-actions,.away-gathering-choices) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+}
+.away-gathering-row { justify-content: space-between; }
+.away-gathering .away-gathering-notice:not(:empty) {
+  margin-block: .5rem;
+  padding: .625rem .875rem;
+  color: var(--g-action);
+  background: var(--g-soft);
+  border-radius: .75rem;
+}
+.away-gathering-notice button { margin-block-start: .5rem; }
+.away-gathering-card {
+  display: grid;
+  gap: .5rem;
+  background: var(--g-paper);
+  border: 1px solid var(--g-edge);
+  margin-block: 1rem;
+  border-radius: 1rem;
+  padding: clamp(.75rem, 3cqi, 1.25rem);
+}
+.away-gathering-phase {
+  padding: .25rem .625rem;
+  font-size: .875rem;
+  color: var(--g-action);
+  background: var(--g-soft);
+  border-radius: .625rem;
+}
+.away-gathering .away-gathering-quote {
+  margin-block: .125rem;
+  border-inline-start: .2rem solid var(--g-action);
+  padding-inline-start: .75rem;
+  color: var(--g-ink);
+  font-size: 1.0625rem;
+  white-space: pre-wrap;
+}
+.away-gathering-game { font-weight: 600; }
+.away-gathering-compose {
+  margin-block-start: 1rem;
+  border-block-start: 1px solid var(--g-edge);
+  padding-block-start: 1rem;
+  display: grid;
+  gap: 1rem;
+}
+.away-gathering-grid {
+  display: grid;
+  gap: .75rem;
+  align-items: end;
+}
+.away-gathering-group { padding: 0; border: none; margin: 0; }
+.away-gathering-group legend { padding: 0 0 .375rem; font-weight: 600; }
+.away-gathering-field { display: grid; gap: .375rem; font-weight: 600; }
+.away-gathering .away-gathering-field :is(select,textarea,input[type=number]) {
+  inline-size: 100%;
+  min-block-size: 2.75rem;
+  block-size: auto;
+  border-radius: .625rem;
+  border: 1px solid var(--g-outline);
+  padding: .5rem .75rem;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 400;
+  background: var(--g-paper);
+  color: var(--g-ink);
+}
+.away-gathering textarea { resize: vertical; }
+.away-gathering textarea::placeholder { color: var(--g-subtle); opacity: 1; }
+.away-gathering-choice {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  max-inline-size: 100%;
+  min-block-size: 2.75rem;
+  gap: .5rem;
+  padding: .375rem .75rem;
+  border: 1px solid var(--g-edge);
+  border-radius: .75rem;
+  cursor: pointer;
+}
+.away-gathering-choice input[type=checkbox] {
+  margin: 0;
+  flex: none;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  accent-color: var(--accent, #7155ec);
+}
+.away-gathering-choice:has(:checked) {
+  color: var(--g-action);
+  background: var(--g-soft);
+  border-color: currentColor;
+}
+.away-gathering-choice:has(:disabled) { cursor: not-allowed; color: var(--g-subtle); }
+.away-gathering-actions { margin-block-start: .25rem; }
+.away-gathering button {
+  min-block-size: 2.75rem;
+  max-inline-size: 100%;
+  padding: .5rem .875rem;
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: normal;
+  color: var(--g-action);
+  background: var(--quiet, #f5f5fa);
+  border: 1px solid transparent;
+  border-radius: .75rem;
+  cursor: pointer;
+  transition: none;
+}
+.away-gathering .away-gathering-primary {
+  background: var(--accent, #7155ec);
+  color: white;
+}
+.away-gathering button:disabled { cursor: not-allowed; opacity: .6; }
+.away-gathering :is(input,textarea,select,button):focus-visible {
+  outline: 2px solid var(--g-action);
+  outline-offset: 2px;
+}
+.away-gathering button:enabled:active { box-shadow: inset 0 0 0 2px currentColor; }
+@media (hover: hover) and (pointer: fine) {
+  .away-gathering :is(button:enabled,.away-gathering-choice:not(:has(:disabled))):hover {
+    border-color: var(--g-action);
+  }
+}
+@container away-gathering (min-width: 33rem) {
+  .away-gathering-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container away-gathering (max-width: 22rem) {
+  .away-gathering-actions button { flex: 1 1 100%; }
+}

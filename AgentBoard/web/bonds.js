@@ -3,18 +3,16 @@
 // receive a shortcut, never a copy of somebody's observations.
 const bondsUI=(()=>{
  const dialog=$('#bondDialog');
- const display=k=>{
-   const name=roleName(k);
-   return esc(Object.keys(state.agents).some(id=>id!==k&&roleName(id)===name)?name+' · '+k:name);
- };
+ const display=k=>esc(typeof displayName==='function'?displayName(k):roleName(k));
  const names=ids=>ids.map(display).join('、');
- const option=(id,selected)=>`<option value="${esc(id)}" ${selected===id?'selected':''}>${esc(roleName(id))} · ${esc(id)}</option>`;
+ const option=(id,selected)=>`<option value="${esc(id)}" ${selected===id?'selected':''}>${display(id)}</option>`;
  const get=params=>api('bonds?'+new URLSearchParams(params));
  // Only the AP1 server injects its navigation port. An older running server
  // may be serving these same files with its original strict request schema.
  const afterparty=()=>typeof openAfterparty==='function';
  const hasAfterpartyHost=()=>afterparty()||!!document.querySelector?.('script[src="/ap_host.js"]');
- const canOpine=r=>r.kind==='event'&&(r.source==='room'||hasAfterpartyHost());
+ const canOpine=r=>r.kind==='event'&&(r.source==='room'||r.source==='game'&&hasAfterpartyHost());
+ const companion=name=>typeof window!=='undefined'&&window.AgentBoardAB6?.has(name);
  let generation=0, historyPage=null, loading=0;
  const filters=new Map();
  const directions={trust:'信任感',cooperation:'合作默契',competition:'竞争倾向'};
@@ -66,6 +64,8 @@ const bondsUI=(()=>{
  function source(r){
    const o=r.origin;
    if(r.source==='room')return r.author?sourceControl(o.topic,o.line,r.author):'原发言不可用';
+   if(r.source==='campaign')return companion('campaign_album')?
+     `<button type="button" data-ab6="campaign_album" data-memory="${r.id}" data-rev="${r.rev}">跑团纪念册</button>`:'跑团纪念';
    return replay({...o,game_type:r.game_type});
  }
  function rows(items){
@@ -74,13 +74,14 @@ const bondsUI=(()=>{
      return `<article class="bondRow"${historyPage.located?' tabindex="-1" aria-current="true"':''}>
      <div class="bondHead">${icon(r.kind==='event'?'group':'lock',16)}<strong>${label(r)}</strong>
       ${r.early?'<span class="bondEarly">提前结束</span>':''}
-      <small>${fact?'已确认的公开结算':r.writer==='agent'?'模型自记':'你记录的'} · v${r.rev} · ${when(r.updated)}</small></div>
+      <small>${fact?'已确认的公开结算':r.writer==='agent'?'角色自记':'你记录的'} · v${r.rev} · ${when(r.updated)}</small></div>
      <p>${esc(r.body)}</p>${tags(r)}
      ${r.kind==='event'?`<div class="bondWitnesses">一起经历　${names(r.witnesses)}</div>`:''}
      <div class="bondTools">${source(r)}<span></span>
        ${fact&&afterparty()?`<button type="button" data-bond-album="${r.id}">查看回忆</button>`:''}
        ${canOpine(r)?`<button type="button" data-bond-opine="${r.id}">写看法</button>`:''}
-       ${!fact?`<button type="button" data-bond-edit="${r.id}">修改</button>`:''}
+       ${fact&&r.game_type==='beacon'&&companion('pledges')?`<button type="button" data-ab6="pledges" data-memory="${r.id}" data-rev="${r.rev}">再战约定</button>`:''}
+       ${!fact&&r.source!=='campaign'?`<button type="button" data-bond-edit="${r.id}">修改</button>`:''}
        <button type="button" data-bond-forget="${r.id}">遗忘</button></div></article>`;
    }).join('');
  }
@@ -111,7 +112,9 @@ const bondsUI=(()=>{
        .filter(k=>k!==agent).map(k=>option(k,historyPage.peer)).join('')}</select></div>
      ${afterparty()?`<div class="bondNav">
        <button type="button" data-bond-tab="relations">${icon('group',17)}关系网络</button>
-       <button type="button" data-bond-tab="album">${icon('history',17)}回忆相册</button></div>`:''}
+       <button type="button" data-bond-tab="album">${icon('history',17)}回忆相册</button>
+       ${companion('relationship_story')?'<button type="button" data-ab6="relationship_story">双向关系</button>':''}
+       ${companion('member_home')?'<button type="button" data-ab6="member_home">成员主页</button>':''}</div>`:''}
      <p class="cardHint">共同经历由在场成员共享。个人看法只给持有者。${hasAfterpartyHost()?'评价方向由你选定。':'当前服务只支持为群聊发言记录文字看法。'}群聊中，全员当时都在场、涉及的同伴也在本群时才会带入。</p>
      <div id="bondList" aria-live="polite">${list()}</div></section>`;
  }
@@ -227,7 +230,7 @@ const bondsUI=(()=>{
    const start=[...body].slice(0,240).join('');
    const event=records.find(r=>r.kind==='event');
    const title=ref?`对局 #${origin.room} · 已确认的公开结算`:
-     `群聊 #${origin.topic} · ${esc(author==='我'?'我':roleName(author))} 的发言`;
+     `群聊 #${origin.topic} · ${author==='我'?'我':display(author)} 的发言`;
    const content=`<div class="bondContext">${title}</div>
      <blockquote>${esc(body)}</blockquote>
      <div class="bondWitnesses">在场　${names(witnesses)}</div>
@@ -296,7 +299,7 @@ const bondsUI=(()=>{
      showTags(form,saved?.tags);
      area.placeholder=common?'用一两句话概括这次经历':'写下具体观察，保持为个人观点';
      $('#bondAudience').textContent=common?shared:'只有持有者会收到这条看法，对方不会自动收到。';
-     $('#bondExisting').textContent=existing?(existing.writer==='agent'?'已有模型自记，修改后转为你记录的看法。':'已有记录，修改后会更新原记录。'):
+     $('#bondExisting').textContent=existing?(existing.writer==='agent'?'已有角色自记，修改后转为你记录的看法。':'已有记录，修改后会更新原记录。'):
        common&&body.length>start.length?'原发言较长，已预填前 240 字，请整理后保存。':'';
      save.textContent=existing?'保存修改':'保存';
      area.oninput=()=>{
@@ -368,25 +371,34 @@ const bondsUI=(()=>{
    if(!body||dialog.open||agent!==member||!Object.hasOwn(state.agents,member)||
       !['show','revise','forget','opine'].includes(operation)||
       !Number.isSafeInteger(id)||id<=0||!Number.isSafeInteger(id+1)||!Number.isSafeInteger(rev)||rev<=0)return false;
-   const current=()=>generation===t&&agent===member&&activeTab()===body&&!dialog.open;
+   const current=()=>generation===t&&agent===member&&activeTab()===body&&!dialog.open&&
+     (!target.current||target.current());
    // A cached page can predate a revision or a deletion in another window.
    // The exclusive cursor makes the requested record the first possible hit.
    let record,preview;
    try{
      const page=await get({agent:member,before:id+1});
-     if(!current())return false;
      record=page.items[0];
+     // Report only the newer version. The host checks the original scope
+     // even when another navigation has already taken control of focus.
+     if(record?.id===id&&Number.isSafeInteger(record.rev)&&record.rev>rev)target.replaced?.(record.rev);
+     if(!current())return false;
      if(record?.id!==id||record.rev!==rev||!Array.isArray(record.witnesses)||!record.witnesses.includes(member)||
-        !['game','room'].includes(record.source))return false;
+        !['game','room','campaign'].includes(record.source))return false;
      if(record.kind==='impression'){
        if(record.owner!==member||operation==='opine')return false;
-     }else if(record.kind!=='event'||record.owner||operation==='revise'&&record.source==='game')return false;
+     }else if(record.kind!=='event'||record.owner||operation==='revise'&&record.source!=='room')return false;
      if(operation==='opine'){
        if(!canOpine(record))return false;
        preview=await get({...record.origin,agent:member});
        if(!current()||!matchesPreview(record,preview))return false;
      }
-   }catch{return false}
+   }catch(error){
+     // A transport failure is not evidence that the card was revoked.
+     const status=error?.status;
+     if(current()&&(!status||status>=500||status===408||status===429))target.unavailable?.();
+     return false;
+   }
    loading++;
    historyPage={agent,fresh:historyPage.fresh,peer:'',items:[record],located:true};
    $('#bondPeer').value='';

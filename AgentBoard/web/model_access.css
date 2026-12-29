@@ -1,0 +1,81 @@
+/* Local role settings. Keep technical fields out of the always-visible workspace. */
+#right .roleLinks{margin-top:22px;border-top:1px solid var(--edge)}
+#right .roleLinks button,#right .workspaceAdmin button{
+  display:flex;width:100%;min-height:50px;justify-content:flex-start;padding:0 6px;
+  gap:12px;font-weight:500
+}
+#right .roleLinks i{color:var(--violet)}
+#right :is(.roleLinks,.workspaceAdmin) i:last-child{margin-left:auto;color:var(--muted)}
+#right .roleHint,#right .workspaceAdmin strong{
+  color:color-mix(in srgb,var(--muted) 60%,var(--ink));font-size:.8125rem
+}
+#right .roleHint{margin:12px 6px;line-height:1.75}
+#right .workspaceAdmin{padding:18px 23px;border-top:1px solid var(--edge)}
+#right .workspaceAdmin strong{padding:0 6px}
+#accessDialog{
+  --secondary:color-mix(in srgb,var(--muted) 55%,var(--ink));
+  --gutter:clamp(16px,4vw,26px);
+  width:min(31rem,calc(100% - 24px));max-width:none;max-height:calc(100dvh - 32px);
+  padding:0;overflow:hidden;box-shadow:0 18px 72px #16122b29,0 3px 10px #16122b14
+}
+#accessDialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
+#accessDialog::backdrop{background:#14112a66}
+#accessDialog :is(.accessHeader,.accessActions,.accessSubhead,.accessRowActions){
+  display:flex;align-items:center;gap:8px;min-width:0
+}
+#accessDialog .accessHeader{
+  padding:9px calc(var(--gutter) - 10px) 9px var(--gutter);border-bottom:1px solid var(--edge)
+}
+#accessDialog h2{margin:0 auto 0 0;font-size:1.125rem;line-height:1.35}
+#accessDialog h2:focus{outline:none}
+#accessDialog h3{font-size:1rem;font-weight:600;margin:0;overflow-wrap:anywhere;min-width:0}
+#accessDialog button{
+  min-height:44px;min-width:44px;padding-inline:12px;font-weight:550;color:var(--violet);
+  transition:none;flex:none
+}
+#accessDialog [data-action=back]{margin-left:-10px}
+#accessDialog [data-action=close]{color:var(--secondary)}
+#accessDialog .accessPrimary{padding-inline:19px;background:var(--accent);color:#fff}
+#accessDialog .accessPrimary:hover{background:color-mix(in srgb,var(--accent) 90%,black)}
+#accessDialog .accessContent{
+  min-height:0;min-width:0;overscroll-behavior:contain;overflow:auto;scrollbar-width:thin;
+  padding:18px var(--gutter) max(18px,env(safe-area-inset-bottom));overflow-wrap:anywhere
+}
+#accessDialog .accessSubhead{justify-content:space-between}
+#accessDialog .accessSubhead span{flex:none;color:var(--secondary);font-size:.8125rem}
+#accessDialog :is(.accessActions,.accessRowActions){justify-content:flex-end;flex-wrap:wrap}
+#accessDialog .accessActions{margin-top:22px;padding-top:14px;border-top:1px solid var(--edge)}
+#accessDialog [data-action=reset]{margin-right:auto;padding-inline:0}
+#accessDialog [data-action=cancel],#accessDialog [data-action=remove]{color:var(--secondary)}
+#accessDialog :is(p,.ticks,.unit span){color:var(--secondary);font-size:.875rem;line-height:1.65}
+#accessDialog .accessModel{margin-block:6px 14px;overflow-wrap:anywhere}
+#accessDialog .accessModel b{font-weight:550;color:var(--ink)}
+#accessDialog fieldset{padding:0;margin:18px 0;min-width:0;border:0}
+#accessDialog :is(label,legend){display:block;margin:18px 0 7px;font-size:.875rem;font-weight:550}
+#accessDialog :is(input:not([type=range],[type=checkbox]),select){
+  font:inherit;width:100%;min-width:0;display:block;height:44px;line-height:1.3;
+  background:var(--bg);border:1px solid var(--edge);border-radius:10px;
+  padding:8px 12px;color:var(--ink);text-overflow:ellipsis;font-weight:400
+}
+#accessDialog label :is(input:not([type=checkbox]),select){margin-top:7px}
+#accessDialog .accessModelInput{margin-bottom:22px}
+#accessDialog input[type=range]{height:6px;margin:17px 0 10px;outline-offset:7px}
+#accessDialog input[type=range]::-webkit-slider-thumb{width:20px;height:20px}
+#accessDialog :focus-visible{outline:2px solid var(--violet);outline-offset:2px}
+#accessDialog .accessConsent{
+  min-height:44px;display:flex;align-items:flex-start;gap:10px;font-weight:400;
+  line-height:1.65;padding:10px 0;margin:0;cursor:pointer
+}
+#accessDialog input[type=checkbox]{accent-color:var(--accent);width:17px;height:17px;margin:3px 0 0;flex:none}
+#accessDialog .accessParams>.accessConsent,#accessDialog .accessImpact{
+  margin-top:14px;background:var(--soft);padding:12px;border-radius:11px;color:var(--ink)
+}
+#accessDialog .accessEntry{padding-top:14px;margin-top:12px;border-top:1px solid var(--edge)}
+#accessDialog .accessEntry p{margin:4px 0}
+#accessDialog .accessError{display:grid;gap:6px;justify-items:start;padding-top:12px}
+#accessDialog [inert]{opacity:.65}
+@media(max-width:410px){
+  #accessDialog .accessActions{gap:4px}
+  #accessDialog .accessActions button{font-size:.875rem;padding-inline:10px}
+  #accessDialog .accessActions [data-action=reset]{padding-inline:0}
+}

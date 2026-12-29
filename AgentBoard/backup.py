@@ -24,6 +24,7 @@ import time
 import uuid
 
 import character
+import model_access
 import experiences
 import room_turns
 import private_turns
@@ -34,6 +35,7 @@ from board import valid_member
 
 DATABASE = "project.db"
 PROFILES = "profiles.json"
+INTERFACES = model_access.catalog_path(PROFILES).name
 MANIFEST = "manifest.json"
 BACKUP_ID = re.compile(r"[0-9]{8}-[0-9]{6}-[0-9]{6}-[0-9a-f]{8}")
 REQUIRED = {
@@ -384,6 +386,11 @@ def _afterparty(c, tables, profiles, damaged):
 
 def _verify_copy(folder, identity):
     profiles = _profiles(folder / PROFILES)
+    entries = model_access.catalog(folder / PROFILES)
+    missing = any(p.get("model_ref") is not None and
+                  (not isinstance(p["model_ref"], str) or p["model_ref"] not in entries)
+                  for p in profiles.values())
+    profiles = model_access.resolve(profiles, entries)
     uri = (folder / DATABASE).as_uri() + "?mode=ro&immutable=1"
     with closing(sqlite3.connect(uri, uri=True)) as c:
         c.row_factory = sqlite3.Row
@@ -397,9 +404,15 @@ def _verify_copy(folder, identity):
             raise BackupError("共同经历或关系记忆的来源、成员或内容不符。") from None
         try:
             _afterparty(c, tables, profiles, set(damaged))
+            import ab6_store
+            ab6_store.validate(c, tables, profiles, set(damaged))
+            import away_store
+            away_store.validate(c, tables)
         except ValueError:
             raise BackupError("散场操作、来源或任务凭据不完整。") from None
         warnings = []
+        if missing:
+            warnings.append("已保留角色档案，部分接入引用缺失，无法完整恢复。请修复绑定后重新备份。")
         if damaged:
             warnings.append("已保留异常房间原文，无法完整恢复。请试恢复更早的有效备份。")
         if not _valid_usage(c, tables):
@@ -417,7 +430,11 @@ def _digest(path):
 
 
 def _manifest(folder):
-    return dict(version=1, files={name: _digest(folder / name) for name in (DATABASE, PROFILES)})
+    names = [DATABASE, PROFILES]
+    if (folder / INTERFACES).exists():
+        names.append(INTERFACES)
+    return dict(version=2 if INTERFACES in names else 1,
+                files={name: _digest(folder / name) for name in names})
 
 
 def _sqlite_copy(source, destination):
@@ -454,7 +471,11 @@ def _copy_pair(source, folder, *, legacy=False):
     else:
         contents = _json(_file(manifest).read_bytes())
         _require(isinstance(contents, dict) and type(contents.get("version")) is int and
-                 contents["version"] == 1, "备份清单版本无法识别。")
+                 contents["version"] in (1, 2), "备份清单版本无法识别。")
+    has_directory = not legacy and contents["version"] == 2
+    _require(_local(source / INTERFACES).exists() == has_directory, "接入目录与备份清单不符。")
+    if has_directory:
+        shutil.copyfile(_file(source / INTERFACES), folder / INTERFACES)
     for name in (DATABASE, PROFILES):
         shutil.copyfile(_file(source / name), folder / name)
     if not legacy:
@@ -470,10 +491,16 @@ def create_local_backup(db, profiles):
     root.mkdir(mode=0o700, exist_ok=True)
     identity = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S-%f-") + uuid.uuid4().hex[:8]
     with _staging(root / identity) as folder:
+        directory = _local(model_access.catalog_path(profiles))
         raw = profiles.read_bytes()
+        entries = _file(directory).read_bytes() if directory.exists() else None
         _sqlite_copy(db, folder / DATABASE)
-        _require(_file(profiles).read_bytes() == raw, "备份期间角色档案有变动，请重试。")
+        _require(_file(profiles).read_bytes() == raw and
+                 (_file(directory).read_bytes() if directory.exists() else None) == entries,
+                 "备份期间角色档案有变动，请重试。")
         (folder / PROFILES).write_bytes(raw)
+        if entries is not None:
+            (folder / INTERFACES).write_bytes(entries)
         (folder / MANIFEST).write_text(json.dumps(_manifest(folder)), encoding="utf8")
         report = verify_backup(folder)
     return {**report, "id": identity}

@@ -174,6 +174,7 @@ const afterpartyHost = (()=>{
         member:loc.tab==='album'?loc.agent:null,tab,ref,intent,candidate,candidates,automatic,
         request,confirmMemory,openCard:navigate(openCard),manageMemory:navigate(openCard),
         openSource:navigate(openSource),openRoom:navigate(openRoom),prefillGame:navigate(prefillGame),
+        openGathering:window.AgentBoardAwayHost?.openTicket && navigate(window.AgentBoardAwayHost.openTicket),
         expressions,setExpressions,draftStore
       });
       await handle.ready;
@@ -192,8 +193,12 @@ const afterpartyHost = (()=>{
   function sync(data){
     document.body.classList.add('afterparty');
     root.hidden=false;
-    const members=Object.entries(data.agents).map(([id,{name,enabled,avatar,portrait,tableEligible}])=>
-      ({id,name,enabled,avatar,portrait,tableEligible}));
+    const members=Object.entries(data.agents).map(([id,{name,enabled,avatar,portrait,tableEligible,available}])=>
+      ({id,name,enabled,avatar,portrait,tableEligible,available}));
+    if(typeof roleLabels==='function'){
+      const labels=roleLabels(members);
+      for(const member of members) member.name=labels.get(member.id);
+    }
     const signature=JSON.stringify([members,data.tableSizes]);
     if(roster!==signature){
       handle?.destroy();

@@ -1,7 +1,6 @@
 """AP1 member projections. Only Prepared.identity and .data belong in a model request."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
-from hashlib import sha256
 from itertools import islice
 import json
 import re
@@ -9,6 +8,7 @@ import re
 import bonds
 import character
 import growth
+import model_access
 import room_presence
 import room_turns
 from board import card_rows, clean, number, save_note, valid_member
@@ -42,16 +42,17 @@ class Prepared:
     _members: tuple
     _restricted: bool
     _impressions: bool
-    _version: bytes
+    _version: tuple
     _notes: list
     _history: list
     _scene: str
+    _campaigns: bool
 
 
 def _version(profiles, members, seat_labels):
     # Profiles are JSON and have no revision column. Keep only a stamp of the
     # participating profiles, never a copy of their adapter settings.
-    cards = [_profile(profiles, agent) for agent in members]
+    cards = [model_access.stamp(_profile(profiles, agent)) for agent in members]
     if seat_labels is not None:
         if not isinstance(seat_labels, dict) or set(seat_labels) != set(members):
             raise ValueError("公开席位与本局成员不符")
@@ -63,8 +64,8 @@ def _version(profiles, members, seat_labels):
                     or not match[2].strip() or match[2] != match[2].strip()):
                 raise ValueError("公开席位编号重复或称呼无效")
             seats.add(match[1])
-        cards.append([seat_labels[a] for a in members])
-    return sha256(json.dumps(cards, sort_keys=True, allow_nan=False).encode()).digest()
+    labels = tuple(seat_labels[a] for a in members) if seat_labels is not None else ()
+    return tuple(cards), labels
 
 
 def _outside_audience(c, agent, audience, notes):
@@ -197,7 +198,8 @@ def interview_current(c, agent, members, turn):
             and all(allowed(n) for n in turn.get("card_inputs", {}).values()))
 
 
-def prepare(c, profiles, agent, members, *, scene, restricted=True, impressions=False, seat_labels=None):
+def prepare(c, profiles, agent, members, *, scene, restricted=True, impressions=False, seat_labels=None,
+            workspace_campaign=False):
     """The host supplies all recipients, including the speaker, before each request."""
     if (scene not in ("game", "social", "interview", "review", "campaign") or type(restricted) is not bool
             or type(impressions) is not bool or not isinstance(members, (list, tuple))
@@ -209,6 +211,7 @@ def prepare(c, profiles, agent, members, *, scene, restricted=True, impressions=
         raise ValueError("同一成员重复入座，无法使用跨席记忆")
     data, notes, history = {}, [], []
     campaign = scene == "campaign"
+    campaigns = not campaign or workspace_campaign is True
     if campaign and (impressions or seat_labels is not None):
         raise ValueError("战役仅可使用获准的成员记忆和共同经历")
     if not restricted and (campaign or len(members) >= 2 and scene in ("game", "interview")):
@@ -225,7 +228,7 @@ def prepare(c, profiles, agent, members, *, scene, restricted=True, impressions=
         if notes:
             data["role_card"] = [{k: n[k] for k in ("key", "body", "scope")} for n in notes]
         if not campaign or len(members) >= 2 and {"bond_memories", "bond_witnesses"} <= tables:
-            history = [item for item in bonds.context(c, agent, members)
+            history = [item for item in bonds.context(c, agent, members, profiles=profiles, campaigns=campaigns)
                        if item["kind"] == "event" or impressions]
         for item in history:
             visible = dict(kind=item["kind"], body=item["body"])
@@ -235,7 +238,7 @@ def prepare(c, profiles, agent, members, *, scene, restricted=True, impressions=
                                    else profiles[peer]["name"])
             data.setdefault("shared_history", []).append(visible)
     return Prepared(character.public_identity(profiles[agent]), data, agent, members,
-                    restricted, impressions, version, notes, history, scene)
+                    restricted, impressions, version, notes, history, scene, campaigns)
 
 
 def current(c, profiles, prepared, members, *, restricted=True, impressions=False, seat_labels=None):
@@ -245,18 +248,23 @@ def current(c, profiles, prepared, members, *, restricted=True, impressions=Fals
             or impressions is not prepared._impressions):
         return False
     try:
+        version = _version(profiles, members, seat_labels)
+        previous, labels = prepared._version
+        if labels != version[1] or any(not model_access.matches(old, profiles[member])
+                                       for old, member in zip(previous, members, strict=True)):
+            return False
         if prepared._scene == "campaign":
             # Re-evaluate the bounded input, including newly shared or revoked records.
-            return prepared == prepare(c, profiles, prepared._agent, members, scene="campaign",
-                                       restricted=restricted, impressions=impressions, seat_labels=seat_labels)
-        if _version(profiles, members, seat_labels) != prepared._version:
-            return False
+            current_input = prepare(c, profiles, prepared._agent, members, scene="campaign",
+                                    restricted=restricted, impressions=impressions, seat_labels=seat_labels,
+                                    workspace_campaign=prepared._campaigns)
+            return replace(prepared, _version=version) == current_input
     except ValueError:
         return False
     notes = {n["key"]: n for n in prepared._notes}
     allowed = _permission(c, prepared._agent, members)
     return (growth.inputs_current(c, prepared._agent, {"card_inputs": notes})
-            and all(allowed(n) for n in prepared._notes) and bonds.current(c, prepared._history))
+            and all(allowed(n) for n in prepared._notes) and bonds.current(c, prepared._history, profiles=profiles))
 
 
 def copies(text, prepared):

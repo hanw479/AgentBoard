@@ -16,6 +16,7 @@ import bonds
 import character
 import experiences
 import member_context
+import model_access
 import public_rounds
 from board import encode
 from db_writes import require_one
@@ -191,7 +192,8 @@ class Context:
         self.owner_history = False
         self.restoring = restoring
         self.damaged = damaged
-        self.now = int(time.time())
+        self.away = getattr(ws, "away", None)
+        self.now = self.away.now() if self.away else int(time.time())
         self._summaries = {}
 
     def summary(self, room):
@@ -245,11 +247,13 @@ class Context:
         profile = self.profiles.get(member)
         if not eligible(member, profile):
             return None
-        # A change of connection, model, name or permissions fences the same draft.
-        return dict(rev=_digest(profile), emojis=ap_jobs.EMOJIS)
+        # A transport swap does not revoke an already admitted role's public draft.
+        return dict(rev=_digest(model_access.identity(profile)), emojis=ap_jobs.EMOJIS)
 
     def scope_revision(self, members):
-        return _digest({a: self.profiles[a] for a in members})
+        roles = {a: model_access.identity(self.profiles[a]) for a in members}
+        revisions = self.away.role_versions(self.c, members) if self.away else None
+        return _digest([roles, revisions] if revisions else roles)
 
     def directory(self):
         return member_context.directory(self.c, self.profiles)
@@ -266,6 +270,11 @@ class Context:
         history = self.owner_history and query["kind"] == "rooms" and not audience and self.card_owner is None
         return experiences.relation_page(c, self.profiles, audience, resolve=self.resolve,
                                          owner_history=history, **query)
+
+    def interview_ready(self, members):
+        # A temporary loss of service blocks a new call, not the owner's
+        # authorized read of an existing draft.
+        return not any(model_access.unavailable(self.profiles[m]) for m in members)
 
     def can_interview(self, ref, host, members, question):
         if host is not None and host not in members:
@@ -376,6 +385,8 @@ class Afterparty:
         self.revision = 0
         self.worker = None
         self._notified = False
+        self._wake = threading.Event()
+        self._stopped = False
         self._cancel = None
         self.failure = None
         with ws.lock, ws.conn() as c:
@@ -409,10 +420,16 @@ class Afterparty:
     def record_game(self, c, data, seats, new_room_id):
         if "invite" in data:
             ap_actions.consume(*self._invite(c, data, seats), new_room_id)
+            if extension := getattr(self.ws, "ab6", None):
+                extension.bind(c, data["invite"], new_room_id)
         remember(c, "game.new", data, room=new_room_id)
 
     def on_ended(self, c, room_id):
         ap_feed.on_ended(c, room_id)
+        if extension := getattr(self.ws, "ab6", None):
+            extension.settle(c, room_id)
+        if away := getattr(self.ws, "away", None):
+            away.on_ended(Context(c, self.ws.config(), ws=self.ws), room_id)
 
     def change_memory(self, c, data):
         """Run in the same transaction as the user's edit. Cancel live previews after commit."""
@@ -441,6 +458,8 @@ class Afterparty:
         scheduled = False
         if old_ref:
             ap_feed.on_revoked(c, old_ref)
+            if away := getattr(self.ws, "away", None):
+                away.revoked(c, old_ref)
         if game_event and not already_saved:
             ref = {"memory_id": result["id"], "rev": result["rev"]}
             receipt = ap_feed.on_confirmed(c, Context(c, team, ws=self.ws), ref)
@@ -510,22 +529,34 @@ class Afterparty:
                                   and request["payload"].get("owner") == holder
                                   and any(m["id"] == holder for m in ctx.directory()), "forbidden")
                     ctx.card_owner = holder
+                # AP1 action replays intentionally project the original view
+                # without adding a replayed flag. They cannot grant a new opportunity.
+                repeated = writing and service is ap_actions and c.execute(
+                    "SELECT 1 FROM ap_action_requests WHERE request_key=?", (ap_actions.request_key(key),)).fetchone()
                 result = service.handle(c, ctx, request)
                 if not result["ok"]:
                     c.rollback()
                     return result
+                if (action == "invite.revoke" and getattr(self.ws, "ab6", None)
+                        and not result["data"].get("replayed")):
+                    from ab6_games import revoke
+                    revoke(c, result["data"]["id"])
+                if writing and ctx.away and not repeated and not result["data"].get("replayed"):
+                    ctx.away.upstream(ctx, action, result["data"], request.get("payload", {}))
+                if action.startswith("invite.") and ctx.away and ctx.away.ready:
+                    ctx.away.project_invites(ctx, result["data"])
                 if action in ("feed.list", "feed.detail"):
                     ctx.authorize_feed(result["data"])
                 if action == "automation.status" and self.failure:
                     result["data"]["warning"] = self.failure
             if ctx.opened is not None:
                 self.ws.room.after_interview(ctx.opened)
-            if writing and not result["data"].get("replayed"):
+            if writing and not repeated and not result["data"].get("replayed"):
                 with self.ws.lock:
                     self.revision += 1
                 if action.startswith("automation.") or action in ("feed.delete", "feed.hide", "feed.mute"):
                     self.cancel_invalid()
-                if action in ("automation.resume", "automation.configure", "feed.post", "feed.reply"):
+                if action in ("automation.resume", "automation.configure", "feed.post", "feed.reply") or getattr(ctx, "wake_away", False):
                     self.notify()
             return result
         except (ValueError, OSError, sqlite3.Error) as exc:
@@ -537,13 +568,27 @@ class Afterparty:
                 return
             job, cancel = self._cancel
             with self.ws.conn() as c:
-                if not c.execute("SELECT 1 FROM ap_job_tasks WHERE id=? AND state='running'", (job,)).fetchone():
+                table = "away_attempts" if job < 0 else "ap_job_tasks"
+                if not c.execute(f"SELECT 1 FROM {table} WHERE id=? AND state='running'", (abs(job),)).fetchone():
                     cancel.set()
+
+    def shutdown(self):
+        with self.ws.lock:
+            self._stopped = True
+            self._wake.set()
+            if self._cancel:
+                self._cancel[1].set()
+            worker = self.worker
+        if worker and worker is not threading.current_thread():
+            worker.join(ap_jobs.TIMEOUT + 10)
 
     def notify(self):
         """Coalesce committed events. Never run the adapter from a read or startup."""
         with self.ws.lock:
+            if self._stopped:
+                return
             self._notified = True
+            self._wake.set()
             if self.worker is None:
                 try:
                     self.worker = threading.Thread(target=self._run, name="afterparty", daemon=True)
@@ -562,8 +607,14 @@ class Afterparty:
         try:
             while True:
                 with self.ws.lock:
+                    if self._stopped:
+                        return
                     self._notified = False
+                    self._wake.clear()
                 response = ap_jobs.step(lambda: self.transaction(background=True), self._generate)
+                if "opening" in response:
+                    self.ws.away.auto_open(response["opening"])
+                delay = response.get("wait")
                 with self.ws.lock:
                     self._cancel = None
                     code = response.get("error", {}).get("code")
@@ -580,8 +631,10 @@ class Afterparty:
                     progress = response.get("advanced") or state in ("done", "silent", "uncertain", "failed", "discarded")
                     if progress:
                         self.revision += 1
-                    if not self._notified and not progress:
+                    if not self._notified and not progress and delay is None:
                         return
+                if delay is not None and not progress:
+                    self._wake.wait(max(1, delay))
         finally:
             with self.ws.lock:
                 self.worker = None
@@ -593,21 +646,27 @@ class Afterparty:
 
     def _generate(self, plan, on_usage):
         """Prepare just one public card. Reserve and settle in separate transactions."""
+        if "gathering" in plan:
+            return self.ws.away.generate(plan, on_usage, model_for)
         agent = plan["member"]
         with self.ws.lock:
-            profile = dict(self.ws.config()[agent])
-            if _digest(profile) != plan["card_rev"]:
+            if self._stopped:
+                raise TimeoutError
+            profile = dict(plan["_pinned"] if "_pinned" in plan else self.ws.config()[agent])
+            # Accept a still-exact full snapshot from a pre-upgrade in-process plan as well.
+            if plan["card_rev"] not in (_digest(model_access.identity(profile)), _digest(profile)):
                 raise ValueError("成员已变更")
             cancel = threading.Event()
             self._cancel = plan["job_id"], cancel
         profile["timeout"] = min(profile.get("timeout", 120), plan["timeout_seconds"])
         model = model_for(SimpleNamespace(me=agent, team={agent: profile}))
         model.cancel, model.on_usage, model.on_text = cancel, on_usage, lambda _: None
-        tool = _tool(plan)
+        tool = plan["away"]["tool"] if "away" in plan else _tool(plan)
         # Another process may have revoked an authorization during adapter setup.
         with self.transaction(False) as (c, ctx):
             scope = ap_jobs.before_dispatch(c, ctx, plan)
-            prepared = member_context.prepare(c, ctx.profiles, agent, scope, scene="social")
+            prepared = member_context.prepare(c, ctx.profiles, agent, scope, scene="social",
+                                              restricted=True, impressions=False)
             data = dict(kind=plan["kind"], fact=plan["fact"], may_invite=plan["may_invite"])
             if "invite_games" in plan:
                 data["invite_games"] = {k:GAMES[k].name for k in plan["invite_games"]}
@@ -620,7 +679,10 @@ class Afterparty:
                     "房主" if author == "我" else ctx.profiles[author]["name"]))
             identity = character.with_voice(prepared.identity, ctx.profiles[agent], plan["kind"],
                                             data.get("parent", {}).get("body", ""))
-        messages = [dict(role="system", content=plan["instructions"]+"\n"+identity),
+        policy = plan["instructions"]
+        if "away" in plan:
+            policy += "\n"+plan["away"]["instructions"]
+        messages = [dict(role="system", content=policy+"\n"+identity),
                     dict(role="user", content=encode(data))]
 
         def verify():
@@ -628,7 +690,9 @@ class Afterparty:
                 raise TimeoutError
             with self.transaction(False, background=True) as (c, ctx):
                 # Re-read the ticket, source, participants and their card revisions.
-                ap_jobs.check(ap_jobs.before_dispatch(c, ctx, plan) == scope, "stale")
+                ap_jobs.check(ap_jobs.before_dispatch(c, ctx, plan) == scope
+                              and member_context.current(c, ctx.profiles, prepared, scope,
+                                                         restricted=True, impressions=False), "stale")
 
         try:
             answer = checked_call(model, messages, [tool], verify)
@@ -637,4 +701,6 @@ class Afterparty:
         if (not isinstance(answer, dict) or answer.get("name") != "share"
                 or not matches(answer.get("arguments"), tool["parameters"])):
             raise ValueError("动态提案无效")
+        if "away" in plan:
+            return self.ws.away.ports.actions.compile_share(answer["arguments"], plan["away"]["permit"])
         return answer["arguments"]

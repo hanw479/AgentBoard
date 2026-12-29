@@ -6,6 +6,7 @@ import threading
 from time import perf_counter_ns
 
 from db_writes import require_one
+from model_access import binding_version
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS game_usage(
@@ -13,14 +14,14 @@ CREATE TABLE IF NOT EXISTS game_usage(
     model TEXT NOT NULL, action TEXT NOT NULL, outcome TEXT NOT NULL,
     retry INTEGER NOT NULL, elapsed_ms INTEGER NOT NULL, input_chars INTEGER NOT NULL,
     estimated_input_tokens INTEGER NOT NULL, input_tokens INTEGER, output_tokens INTEGER,
-    total_tokens INTEGER);
+    total_tokens INTEGER, binding TEXT);
 CREATE INDEX IF NOT EXISTS usage_by_room ON game_usage(room);
 """
 INSERT = """INSERT INTO game_usage(
     room,provider,model,action,outcome,retry,elapsed_ms,input_chars,estimated_input_tokens,
-    input_tokens,output_tokens,total_tokens)
+    input_tokens,output_tokens,total_tokens,binding)
     VALUES(:room,:provider,:model,:action,:outcome,:retry,:elapsed_ms,:input_chars,
-           :estimated_input_tokens,:input_tokens,:output_tokens,:total_tokens)"""
+           :estimated_input_tokens,:input_tokens,:output_tokens,:total_tokens,:binding)"""
 TOKENS = ("input_tokens", "output_tokens", "total_tokens")
 
 
@@ -33,6 +34,9 @@ def valid_measurement(row):
     if (row["outcome"] not in ("succeeded", "failed", "cancelled")
             or type(row["retry"]) is not int or row["retry"] not in (0, 1)
             or type(row["room"]) is not int or row["room"] < 1):
+        return False
+    if "binding" in row.keys() and row["binding"] is not None and (
+            not isinstance(row["binding"], str) or not re.fullmatch("[a-f0-9]{16}", row["binding"])):
         return False
     if any(_label(row[k]) != row[k] for k in ("provider", "model", "action")):
         return False
@@ -51,7 +55,7 @@ class Attempt(threading.Event):
 
     def __init__(self, room, profile, action, retry):
         super().__init__()
-        self.data = dict(room=room, provider=_label(profile.get("provider")),
+        self.data = dict(room=room, provider=_label(profile.get("provider")), binding=binding_version(profile),
                          model=_label(profile.get("model")), action=_label(action),
                          outcome="failed", retry=int(retry), elapsed_ms=0, input_chars=0,
                          estimated_input_tokens=0, **dict.fromkeys(TOKENS))
@@ -113,6 +117,8 @@ class Usage:
 
     def __init__(self, c):
         c.executescript(SCHEMA)
+        if "binding" not in {row[1] for row in c.execute("PRAGMA table_info(game_usage)")}:
+            c.execute("ALTER TABLE game_usage ADD COLUMN binding TEXT")
         self.pending = []
 
     def save(self, ws, attempt):
@@ -145,9 +151,11 @@ class Usage:
                 if not valid_measurement(row):
                     incomplete = True
                     continue
-                key = row["provider"], row["model"], row["action"]
+                key = row["provider"], row["model"], row["action"], row["binding"]
                 if key not in groups:
                     groups[key] = dict(provider=key[0], model=key[1], action=key[2], **_stats())
+                    if key[3]:
+                        groups[key]["binding"] = key[3]
                 _add(groups[key], row)
                 _add(total, row)
         except (sqlite3.Error, UnicodeError, IndexError, KeyError):

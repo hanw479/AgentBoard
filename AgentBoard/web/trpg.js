@@ -50,9 +50,27 @@ function estimate(form) {
   return {prep,total:prep+form.rounds*(2*form.size-human)+1};
 }
 const ui = {home:null, form:null, id:'', state:null, timer:0, epoch:0, busy:false, reveal:false, stamp:'', toast:0};
+// Standalone campaigns don't load the workbench. Reserve real nicknames
+// before numbering duplicates. The option value always stays the member ID.
+function agentLabels(){
+  const names=ui.state?.agent_names??ui.home?.agent_names??{};
+  const ids=ui.state?.agent_names?Object.keys(names):ui.home?.agents??Object.keys(names);
+  const rows=ids.map((id,i)=>[id,Object.hasOwn(names,id)&&names[id]||'成员 '+(i+1)]);
+  const counts=new Map(), next=new Map(), labels=new Map();
+  for(const [,name] of rows)counts.set(name,(counts.get(name)||0)+1);
+  for(const [id,name] of rows){
+    let label=name;
+    if(counts.get(name)>1){
+      let n=next.get(name)||0;
+      do{label=name+' · '+(++n)}while(counts.has(label));
+      next.set(name,n);
+    }
+    labels.set(id,label);
+  }
+  return labels;
+}
 function agentName(id){
-  const names=ui.state?.agent_names??ui.home?.agent_names;
-  return names&&Object.hasOwn(names,id)?names[id]:id;
+  return agentLabels().get(id)||'暂时不可用';
 }
 function slots(f){
   const keys=f.system==='pf2e'?['gm','npc']:['gm'];
@@ -88,13 +106,12 @@ function assignmentError(f){
   return new Set(ids).size===ids.length&&ids.every(id=>agents.includes(id))?'':'请为每个位置选择不同的可用成员。';
 }
 function agentChoices(f,key){
-  const value=slotValue(f,key), agents=ui.home.agents;
+  const value=slotValue(f,key), agents=ui.home.agents, labels=agentLabels();
   const missing=value?'成员已不可用':'缺少成员';
   return (agents.includes(value)?'':`<option value="" selected disabled>${missing}</option>`)+agents.map(id=>{
     const other=slots(f).find(k=>k!==key&&slotValue(f,k)===id);
     const label=other==='gm'?'主持':other==='npc'?'守卫':(other+1)+' 号';
-    const name=agentName(id), duplicate=agents.some(a=>a!==id&&agentName(a)===name);
-    return `<option value="${esc(id)}" ${value===id?'selected':''}>${esc(name)}${duplicate?' · '+esc(id):''}${other===undefined?'':'（与'+label+'互换）'}</option>`;
+    return `<option value="${esc(id)}" ${value===id?'selected':''}>${esc(labels.get(id))}${other===undefined?'':'（与'+label+'互换）'}</option>`;
   }).join('');
 }
 function memberPicker(f,key,mine=false){
@@ -106,11 +123,9 @@ function memberPicker(f,key,mine=false){
   const field=typeof key==='number'?'seat.'+key:key;
   const label=key==='gm'?'AI 主持':key==='npc'?'守卫成员':(key+1)+' 号成员';
   const status=mine?'本人':available?'可用':id?'已停用':'待分配';
-  const detail=!mine&&card?.model;
   return `<label class="memberPicker"><span class="memberBadge" aria-hidden="true">${esc(Array.from(name)[0])}${photo}</span>
     <span class="seatLabel">${label} · ${status}</span>
-    <select name="${field}" aria-label="${label}" ${mine?'disabled':''}>${mine?'<option>我</option>':agentChoices(f,key)}</select>
-    ${detail?`<small title="${esc(card.model)}">${esc(card.model)}</small>`:''}</label>`;
+    <select name="${field}" aria-label="${label}" ${mine?'disabled':''}>${mine?'<option>我</option>':agentChoices(f,key)}</select></label>`;
 }
 function defaultForm(info) {
   const book=info.worldbooks?.find(b=>b.id===info.stories[0].id);

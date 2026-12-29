@@ -18,6 +18,8 @@ def model_for(board):
     config = board.team[board.me]
     if config.get("enabled", True) is not True:
         raise ValueError("该成员已停用")
+    if "model_ref" in config and not config.get("provider"):
+        raise ValueError("该角色暂时不可用，请在角色设置中检查接入。")
     if config.get("provider") and (not isinstance(config.get("model"), str) or not config["model"].strip()):
         raise ValueError("请先明确指定模型 ID。")
     if config.get("provider") == "openai":

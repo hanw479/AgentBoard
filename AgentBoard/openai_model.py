@@ -410,9 +410,10 @@ def _valid_timeout(timeout):
     return type(timeout) in (int, float) and 0 < timeout <= 600
 
 
-def eligible(profile):
+def eligible(profile, *, scene="tools"):
     """Validate a member reference offline. Never open the machine's connection file here."""
     if (not isinstance(profile, dict) or profile.get("enabled", True) is not True
+            or profile.get("_model_scope", scene) != scene
             or profile.get("provider") != "openai" or not isinstance(profile.get("model"), str)
             or not _MODEL_ID.fullmatch(profile["model"]) or not _valid_timeout(profile.get("timeout", 120))):
         return False
@@ -432,13 +433,29 @@ def connection_alias(profile):
     return alias
 
 
+def _connections():
+    path = Path(os.environ[_CONFIG])
+    connections = parse_json(path.read_text(encoding="utf-8-sig"))
+    if not isinstance(connections, dict):
+        raise ValueError
+    return connections
+
+
+def management_connections():
+    """One local read per command. Only the validated names may be projected to the owner."""
+    try:
+        return {name: spec for name, spec in _connections().items()
+                if re.fullmatch(r"[A-Za-z0-9._-]{1,80}", name)}
+    except (KeyError, OSError, ValueError):
+        return {}
+
+
 class OpenAIModel(DecisionModel):
     @classmethod
-    def from_profile(cls, profile):
+    def from_profile(cls, profile, *, connections=None):
         alias = connection_alias(profile)
         try:
-            path = Path(os.environ[_CONFIG])
-            config = parse_json(path.read_text(encoding="utf-8-sig"))[alias]
+            config = (_connections() if connections is None else connections)[alias]
             if (not isinstance(config, dict) or "base_url" not in config or
                     set(config) - {"base_url", "api_key_env", "tool_mode", "structured_mode",
                                    "stream", "stream_usage"}):

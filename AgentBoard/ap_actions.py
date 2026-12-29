@@ -80,7 +80,7 @@ _MESSAGES = {
     "room_busy": "当前桌尚未结束，请稍后在大厅确认。",
     "guest_offline": "请在大厅重新选择在线朋友。",
     "size_changed": "当前人数不符合游戏要求，请核对席位。",
-    "member_disabled": "有成员已停用或无法参加这款游戏。",
+    "member_disabled": "有成员暂时无法参与，请检查名单或角色设置。",
     "rules_changed": "游戏规则或可用设置已变化，请重新选择。",
     "duplicate_card": "同一张成员卡只能占一个席位。",
     "selection_changed": "游戏、规则或席位与邀约不符，请核对配置。",
@@ -357,6 +357,12 @@ def _check_interview(ctx, draft, ref, record=None):
     return event
 
 
+def _interview_ready(ctx, members):
+    # Older AP1 ports check the whole operation via can_interview.
+    ready = getattr(ctx, "interview_ready", None)
+    return ready is None or ready(members.copy()) is True
+
+
 def _prepare(c, ctx, ref, payload):
     _require(payload.keys() <= {"host", "guest", "members", "interviewees", "question", "mode"})
     event = _source(ctx, ref, [])
@@ -390,6 +396,7 @@ def _prepare(c, ctx, ref, payload):
     _require((question == "" or _text(question, 240)) and mode in _MODES)
     draft = dict(members=ordered, host=host, guest=guest, question=question, mode=mode)
     _require(_check_interview(ctx, draft, ref) == event, "invalid_source")
+    _require(_interview_ready(ctx, ordered), "member_disabled")
     return _save(c, "interview", event, "", draft, ctx.now)
 
 
@@ -402,15 +409,19 @@ def _interview(c, ctx, row):
     current = _topic(c, ctx)
     actions = list(_NEXT[row["action"]])
     if current and current["status"] != "ended":
-        actions.remove("interview.start")
         result["blockers"].append(_error("topic_busy"))
+    if not _interview_ready(ctx, draft["members"]):
+        result["blockers"].append(_error("member_disabled"))
+    if result["blockers"]:
+        actions.remove("interview.start")
     return dict(result, **draft, interviewees=[m for m in draft["members"] if m != draft["host"]],
                 ref=ref, reason=event["body"], actions=actions, current_topic_id=current["id"] if current else 0)
 
 
 def _start(c, ctx, row, payload):
     data = _interview(c, ctx, row)
-    _require(not data["blockers"], "topic_busy")
+    if data["blockers"]:
+        raise ActionError(data["blockers"][0]["code"])
     mode = payload.get("mode", data["mode"])
     _require(mode in _MODES)
     # Never put the invitation, a generated question or a settlement in a user message.
@@ -465,7 +476,11 @@ def _muted(ctx, members):
     return False
 
 
-def _cooling(c, ctx, initiator, room):
+def _cooling(c, ctx, initiator, room, *, except_intent=0):
+    if initiator and getattr(ctx, "away", None) and c.execute("""SELECT 1 FROM away_attempts a
+            JOIN away_intents i ON i.id=a.intent WHERE a.declined AND i.organizer=?
+            AND i.id<>? AND a.started>? LIMIT 1""", (initiator, except_intent, ctx.now-_DAY)).fetchone():
+        return True
     # A model cannot evade a refusal by switching games or choosing another round.
     # A manual, owner-created rematch only cools down for its own source room.
     return c.execute("""SELECT 1 FROM ap_action_drafts d JOIN ap_action_requests r ON d.id=r.item_id

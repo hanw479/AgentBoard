@@ -279,7 +279,7 @@ def on_confirmed(c, ctx, ref):
             require_one(c.execute("""UPDATE ap_feed_refs SET confirmed=?, auto_scope=?
                 WHERE memory_id=? AND rev=? AND confirmed IS NULL AND revoked=0""",
                 (int(eligible), scope if eligible else None, ref["memory_id"], ref["rev"])))
-            scheduled = eligible and jobs.queue(c, ref, room)
+            scheduled = eligible and jobs.queue(c, ref, room, ctx=ctx)
         return {"ok": True, "data": dict(scheduled=scheduled, duplicate=False)}
     except Exception as exc:
         return jobs.error(exc)
@@ -415,7 +415,7 @@ def _insert(c, ctx, author, body, audience, ref, parent=None, job_id=None, emoji
         source = _stored(c, ref)
         if (source["confirmed"] and set(audience) <= set(json.loads(source["auto_scope"]))
                 and _eligible(ctx, source["room"])):
-            jobs.queue(c, ref, source["room"], item.lastrowid)
+            jobs.queue(c, ref, source["room"], item.lastrowid, ctx=ctx)
     return item.lastrowid
 
 
@@ -557,8 +557,8 @@ def _card(ctx, member):
     return rev, [e for e in jobs.EMOJIS if e in allowed]
 
 
-def prepare(c, ctx, job):
-    """Recomputed under lock before dispatch and before publication."""
+def candidates(c, ctx, job, *, selected=None):
+    """Verify one shared source once. R2 may narrow this to the claimed author."""
     ref = _reference(job)
     source = _stored(c, ref)
     check(source and source["confirmed"] and not source["revoked"] and source["room"] == job["room"],
@@ -579,17 +579,7 @@ def prepare(c, ctx, job):
     # Selection is local. The card may share a provider/model with another
     # witness. The member ID, not a connector or player seat, owns the text.
     offset = (fact["room"] + fact["round"] - 1) % len(scope)
-    for member in scope[offset:] + scope[:offset]:
-        if parent and member == parent["author"]:
-            continue
-        if c.execute("SELECT 1 FROM ap_feed_mutes WHERE member=?", (member,)).fetchone():
-            continue
-        card = _card(ctx, member)
-        if card is not None:
-            break
-    else:
-        raise Fault("unavailable")
-    plan = dict(kind="reply" if parent else "post", member=member, card_rev=card[0], emojis=card[1],
+    plan = dict(kind="reply" if parent else "post",
                 fact={k: fact[k] for k in ("room", "round", "game_type", "body")})
     stamp = getattr(ctx, "scope_revision", None)
     if callable(stamp):
@@ -598,8 +588,21 @@ def prepare(c, ctx, job):
         plan["scope_rev"] = stamp(scope)
     if parent:
         plan["parent"] = dict(author=parent["author"], body=parent["body"][:240])
-    # Keep the exact recipient set for the second check, outside the model payload.
-    return plan, scope
+    for member in scope[offset:] + scope[:offset]:
+        if selected is not None and member != selected or parent and member == parent["author"]:
+            continue
+        if c.execute("SELECT 1 FROM ap_feed_mutes WHERE member=?", (member,)).fetchone():
+            continue
+        card = _card(ctx, member)
+        if card is not None:
+            yield dict(plan, member=member, card_rev=card[0], emojis=card[1]), scope
+
+
+def prepare(c, ctx, job, *, selected=None):
+    # The original AP1 offset remains authoritative unless R2 actually chose a member.
+    result = next(candidates(c, ctx, job, selected=selected), None)
+    check(result is not None, "unavailable")
+    return result
 
 
 def publish(c, ctx, job, body, emoji):

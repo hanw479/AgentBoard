@@ -1,6 +1,7 @@
 """Interruptible group turns, voluntary participation and atomic independent proposals."""
 from copy import deepcopy
 from functools import partial
+import re
 import sqlite3
 import threading
 import room_presence
@@ -9,15 +10,26 @@ import bonds
 import character
 import experiences
 import member_context
+import model_access
 import room_turns
 from board import Board, clean, encode, rows, first_agent
 from db_writes import require_one
 from live import model_for
+from model_protocol import matches
 from openai_model import checked_call
 from room_turns import DEFAULT_PAIR
 
 MAX_INTEGER = 2**53 - 1  # largest exact integer in the browser
 SOURCE_CHANGED = "采访来源已失效或可见范围已变化，请结束话题后重新选择。"
+CALL_FAILED = "暂时无法发言，请稍后继续"
+INTERVIEW_FAILED = "采访未完成，请检查成员设置后继续。"
+UNAVAILABLE = "有成员暂时不可用，已暂停。请检查角色设置后继续。"
+CALL_HINTS = {
+    "群聊发言格式不正确，请继续重试": "发言格式不正确，请继续重试",
+    "断网": "已断网，请恢复网络后继续",
+    "自由聊天评分仅允许意愿分数和可选的退出信号，请检查模型输出": "评分或退出信号格式不正确，请稍后继续",
+    "未返回群聊发言，请继续重试": "未收到发言，请稍后继续",
+}
 QUESTION_LIMIT = 240
 GAME_TITLES = {"beacon": "灯塔接力", "millions": "百万美金", "wolf": "狼人杀"}
 AUTO_TOPIC = "自由交流 · 从你感兴趣的一件小事、一个观察或想法聊起。"
@@ -162,7 +174,7 @@ def _memory(board, turn, *, rating):
             if not rating and turn.get("review"):
                 notes["review_notes"] = growth.review(c, board.me, topic=turn, allowed=allowed,
                                                       recent={n["key"] for n in card})
-        history = turn["bond_inputs"] = bonds.context(c, board.me, members)
+        history = turn["bond_inputs"] = bonds.context(c, board.me, members, profiles=board.team)
     inputs = notes["role_card"] + notes["review_notes"]
     turn["card_inputs"] = {n["key"]: n for n in inputs}
     if not rating:
@@ -172,6 +184,9 @@ def _memory(board, turn, *, rating):
                    for item in history if item["id"] != interview["ref"]["memory_id"]]
         notes = {key: [{k: n[k] for k in ("key", "body", "scope")} for n in values]
                  for key, values in notes.items()}
+    else:
+        history = [dict(kind="event", body=item["body"]) if item["source"] == "campaign" else item
+                   for item in history]
     return notes, history
 
 
@@ -245,6 +260,13 @@ def rate_interest(board, topic, lines, cancel):
 
 
 def speak_tool(topic):
+    if topic.get("away_option"):
+        schema = SPEAK["parameters"]
+        properties = {k: schema["properties"][k] for k in ("text", "done")}
+        properties["game_goal"] = dict(type="string", enum=list(topic["away_option"]["games"]),
+                                       description="可省略。只表示自己想玩的游戏，不是对具体席位的答复。")
+        return dict(name="speak", description="提交本人的公开发言和结束信号。",
+                    parameters=dict(schema, properties=properties))
     if topic.get("mode") not in ("free", "handoff"):
         return SPEAK
     schema = SPEAK["parameters"]
@@ -304,7 +326,20 @@ def response(board, topic, lines, stream=None, cancel=None):
         payload["request"] += "这是本轮最后一条，自然收尾即可。"
     elif remaining is None:
         payload["request"] += "本次不限轮数，所有成员都聊完时自动结束。"
-    notes, history = _memory(board, topic, rating=False)
+    opening = topic.get("away_option")
+    if opening:
+        # Only this optional public opening can declare a wish. Never let a
+        # private impression, review note or prior exchange determine it.
+        with board.db() as c:
+            prepared = member_context.prepare(c, board.team, board.me, topic["members"],
+                                              scene="social", restricted=True, impressions=False)
+        topic.update(bond_inputs=[], card_inputs={}, editable={})
+        notes, history = {"role_card": []}, []
+        payload["games"] = opening["games"]
+        payload["request"] += ("如果你自己恰好想和在场的人玩游戏，可以在发言时用 game_goal 表达个人意愿。"
+                               "不必提游戏。不能替同伴表态，也不会据此直接入席。")
+    else:
+        notes, history = _memory(board, topic, rating=False)
     payload["role_card"] = notes["role_card"]
     if history:
         payload["shared_history"] = history
@@ -312,8 +347,9 @@ def response(board, topic, lines, stream=None, cancel=None):
         payload["review_notes"] = notes["review_notes"]
         payload["request"] += ("本次请主动整理角色卡。对照近期发言和 review_notes，"
                                "优先修正过时经验或合并重复条目，反思自己的表达与偏好。没有依据时保持原样。")
-    identity = board.group_system
-    if topic.get("interview"):
+    if opening:
+        identity = character.with_voice(prepared.identity, board.team[board.me], "free")
+    elif topic.get("interview"):
         identity = _interview_input(board, topic, payload) + "\n" + growth.RULES
         if payload["interview"].get("host") == board.me and topic["opening_prompt"]:
             payload["request"] += "你主持开场，围绕提示或公开结算提一个问题，邀请在场受访者回答。"
@@ -322,18 +358,28 @@ def response(board, topic, lines, stream=None, cancel=None):
         identity = character.with_voice(identity, board.team[board.me], "interview", _voice_message(board, topic))
     elif topic.get("mode", "round") in ("round", "free", "handoff"):
         identity = board.chat_system(_voice_message(board, topic), group=True)
+    else:
+        identity = board.group_system
     if not topic.get("interview"):
         identity += _public_aliases(board, topic)
-    system = (identity + "\n" + GROUP_VOICE + "\n" + experiences.RELATION_RULES +
-              "有具体依据时，可用 impression_of 和 impression 记下你对 history 中一位已发言同伴的看法。"
-              "两项都可留空。不要把自己的看法写进 card_note 或公开发言。")
+    system = identity + "\n" + GROUP_VOICE
+    if not opening:
+        system += ("\n" + experiences.RELATION_RULES +
+                   "有具体依据时，可用 impression_of 和 impression 记下你对 history 中一位已发言同伴的看法。"
+                   "两项都可留空。不要把自己的看法写进 card_note 或公开发言。")
     messages = [{"role": "system", "content": system}, {"role": "user", "content": encode(payload)}]
-    call = _request(board, topic, messages, [speak_tool(topic)], cancel, stream)
+    tool = speak_tool(topic)
+    call = _request(board, topic, messages, [tool], cancel, stream)
     if not isinstance(call, dict) or call.get("name") != "speak":
         raise ValueError("未返回群聊发言，请继续重试")
     args = call.get("arguments")
     if not isinstance(args, dict) or type(args.get("done")) is not bool:
         raise ValueError("群聊发言格式不正确，请继续重试")
+    if opening:
+        body = room_turns.public_text(args.get("text"), args["done"])
+        if body and "game_goal" in args and matches(args, tool["parameters"]):
+            topic["game_goal"] = args["game_goal"]
+        return body, args["done"]
     topic["card_note"] = args.get("card_note", "")
     topic["card_field"] = args.get("card_field","memory")
     topic["targets"] = args.get("targets",[])
@@ -356,6 +402,23 @@ def response(board, topic, lines, stream=None, cancel=None):
     if bonds.copies(topic["impression"], protected):
         topic["impression"] = ""
     return body, args["done"]
+
+
+def _public_reason(reason, members):
+    """Old rooms could store raw adapter errors. Never rewrite the original row or user lines."""
+    if not isinstance(reason, str):
+        return CALL_FAILED
+    if reason in ("", "已暂停", "已结束", "服务已重启", "双方都已聊完", "所有成员都已聊完",
+                  "已达发言上限", "暂时无人接话", room_presence.WAITING, UNAVAILABLE,
+                  "名单异常，已停止生成。请结束话题后另开群聊。", "暂时无法启动群聊，稍后点击继续。",
+                  "来源、成员或记忆有变，已暂停，请核对后继续。", "服务异常，请检查存储后重试"):
+        return reason
+    member, separator, detail = reason.rpartition(" · ")
+    if separator and member in members:
+        text = re.sub(r" (?:5|10|20|40|80|160|300) 秒后自动重试\Z", "", detail)
+        if text in (SOURCE_CHANGED, INTERVIEW_FAILED, CALL_FAILED) or text in CALL_HINTS.values():
+            return reason
+    return CALL_FAILED
 
 
 class Discussion:
@@ -402,6 +465,7 @@ class Discussion:
         public.pop("interview", None)
         presence = public.pop("presence", None)
         public["members"] = public.pop("roster", [])
+        public["reason"] = _public_reason(public["reason"], public["members"])
         if presence:
             public.update(active_members=presence.active, round_number=presence.number(topic["status"] == "active"),
                           round_limit=presence.rounds)
@@ -507,6 +571,8 @@ class Discussion:
         team = self.ws.config()
         if any(k not in team or team[k].get("enabled", True) is not True for k in members):
             raise ValueError("请选择已启用的群聊成员")
+        if self._unavailable(team, members):
+            raise ValueError("有成员暂时不可用，请在角色设置中修复接入后继续")
         ref = source.get("ref") if isinstance(source, dict) else None
         settlement = self._source(c, ref, members)
         if any(source.get(k) != v for k, v in settlement.items()):
@@ -619,6 +685,8 @@ class Discussion:
                             budget = presence.limit(now["count"], now["budget"], roster)
                     if any(k not in team or team[k].get("enabled", True) is not True for k in members):
                         raise ValueError("请选择已启用的群聊成员")
+                    if self._unavailable(team, members):
+                        raise ValueError("有成员暂时不可用，请在角色设置中修复接入后继续")
                     if topic and starting:
                         room_turns.reset_passes(c, topic)
                     if starting and rounds is not None and not unlimited:
@@ -745,9 +813,17 @@ class Discussion:
                 records.extend(self.floor.waiting)
             if not current or not self.inputs_current(c, current, records):
                 raise _InputsChanged
+            if turn.get("away_option") and not self.ws.away.current_opening(c, current, turn):
+                raise _InputsChanged
+
+    @staticmethod
+    def _unavailable(team, members):
+        return any(model_access.unavailable(team.get(k, {})) for k in members)
 
     def inputs_current(self, c, topic, records):
         profiles = self.ws.config()
+        if self._unavailable(profiles, topic["members"]):
+            return False
         if topic["interview"]:
             try:
                 settlement = self._source(c, topic["interview"]["ref"], topic["roster"])
@@ -757,8 +833,8 @@ class Discussion:
                    for _, turn, *_ in records):
                 return False
         for board, turn, *_ in records:
-            if (any(board.team.get(k) != profiles.get(k) for k in topic["members"])
-                    or not bonds.current(c, turn.get("bond_inputs", []))):
+            if (any(not model_access.same_member(board.team.get(k), profiles.get(k)) for k in topic["members"])
+                    or not bonds.current(c, turn.get("bond_inputs", []), profiles=profiles)):
                 return False
             # A rating can precede a committed departure. Validate the original
             # input audience, never reinterpret it as a request to the smaller group.
@@ -849,6 +925,8 @@ class Discussion:
             growth.apply(board, c, turn, line)
             growth.advance(c, board.me, turn)
             experiences.record_impression(c, turn, line, lines)
+            if turn.get("game_goal"):
+                turn["wake_away"] = self.ws.away.commit_opening(c, current, turn, line)
         hint = ""
         if len(answers) > 1:
             other = current["speaker"]
@@ -905,6 +983,7 @@ class Discussion:
 
     def loop(self):
         failures = 0
+        offered = None
         try:
             while True:
                 with self.ws.lock, self.ws.conn() as c:
@@ -912,6 +991,9 @@ class Discussion:
                     owned = self._owned_turn
                     if not topic or topic["status"] != "active" or (topic["id"], topic["generation"]) != owned:
                         self._finish_worker()
+                        return
+                    if self._unavailable(self.ws.config(), topic["members"]):
+                        self._finish_worker(UNAVAILABLE)
                         return
                     if self.floor and (not self.inputs_current(c, topic, self.floor.waiting)
                                        or not self.floor.apply(topic)):
@@ -921,6 +1003,12 @@ class Discussion:
                     topic["candidates"] = room_turns.candidates(c, topic)
                     lines = self._context(c, topic)
                     turns = self.plans(c, topic, lines)
+                    if (not lines and not failures and offered != owned and len(turns) == 1
+                            and topic["mode"] == "round" and topic["generation"] == 1
+                            and getattr(self.ws, "away", None)):
+                        # Rebuilding an invalidated, unsent turn goes back to ordinary chat.
+                        offered = owned
+                        self.ws.away.prepare_opening(c, turns[0])
                     if topic["reason"] and not self._set_turn_reason(c, owned, ""):
                         continue
                 speaker = topic["speaker"]
@@ -935,7 +1023,7 @@ class Discussion:
                         if self.cancel is cancel and not cancel.is_set() and not finished.is_set():
                             visible = room_turns.public_text(text, free=turn.get("mode") == "free")
                             records = turn.get("bond_inputs", [])
-                            if visible and not any(r["kind"] == "impression" for r in records):
+                            if visible and not any(r["kind"] == "impression" or r["source"] == "campaign" for r in records):
                                 self.ws.preview(key, {"id":generation, "author":speaker, "text":visible}, records)
                 try:
                     answers = []
@@ -943,6 +1031,8 @@ class Discussion:
                         turn = turns[len(answers)]
                         speaker = turn["speaker"]
                         board = Board(self.ws.db, speaker, self.ws.profiles)
+                        if self._unavailable(board.team, topic["members"]):
+                            raise _InputsChanged
                         if speaker not in topic["members"] or not all(k in board.team for k in topic["members"]):
                             raise ValueError("群聊成员不可用，请检查成员设置")
                         # A pause or takeover can also occur between two ratings
@@ -967,11 +1057,12 @@ class Discussion:
                     invalidated = True
                 except (RuntimeError, ValueError) as exc:
                     if topic["interview"]:
-                        error = SOURCE_CHANGED if str(exc) == SOURCE_CHANGED else "采访未完成，请检查成员设置后继续。"
+                        error = SOURCE_CHANGED if str(exc) == SOURCE_CHANGED else INTERVIEW_FAILED
                     else:
-                        error = str(exc) or "未收到发言"
+                        # Adapters may include a connection label or a raw response in an exception.
+                        error = CALL_HINTS.get(str(exc), CALL_FAILED)
                 except Exception:
-                    error = "调用失败，请检查模型配置或连接"
+                    error = CALL_FAILED
                 finally:
                     finished.set()
                 if (error and not topic["interview"] and not topic["budget"]
@@ -980,6 +1071,9 @@ class Discussion:
                     delay = min(300, 5 * 2**min(failures-1, 6))
                     with self.ws.lock, self.ws.conn() as c:
                         self.ws.preview(key, None)
+                        if self._unavailable(self.ws.config(), topic["members"]):
+                            self._finish_worker(UNAVAILABLE)
+                            return
                         reason = f"{speaker} · {error} {delay} 秒后自动重试"
                         if cancel.is_set() or not self._set_turn_reason(c, owned, reason):
                             continue
@@ -1014,6 +1108,8 @@ class Discussion:
                     following = self._active_turn(c, current["id"])
                     c.commit()
                     self._owned_turn = following
+                    if any(turn.get("wake_away") for turn in turns):
+                        self.ws.afterparty.notify()
         except Exception:
             with self.ws.lock:
                 self._finish_worker("服务异常，请检查存储后重试")

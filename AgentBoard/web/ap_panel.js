@@ -113,7 +113,7 @@ window.AgentBoardAfterparty = (() => {
     too_few:'需要至少两位已启用并且在场的成员。',
     choose_subset:'采访最多 6 人，请缩小名单。',
     size_changed:'当前人数不符合游戏要求，请核对席位。',
-    member_disabled:'有成员已停用或无法参与这款游戏。',
+    member_disabled:'有成员暂时无法参与，请检查名单或角色设置。',
     rules_changed:'可用规则发生变化，请核对新局设置。',
     duplicate_card:'每张成员卡只能占一个席位。',
     selection_changed:'名单或游戏设置已变更，请刷新核对。',
@@ -1462,7 +1462,7 @@ window.AgentBoardAfterparty = (() => {
         paragraph('参与者　'+names(plan.members)),plan.guest && hint('先问　'+name(plan.guest)),
         plan.question && paragraph(plan.question),
         hint('开始后沿用群聊额度，默认最多 6 次发言。自由聊天还会使用模型判断是否接话。'));
-      const reason = plan.members.some(id=>!available(id)) ? 'missing_card' : blocker(plan);
+      const reason = plan.members.some(id=>!interviewable(id)) ? 'member_disabled' : blocker(plan);
       if (reason) panel.append(attr(hint(messages[reason]),{role:'status'}));
       const tools = row(button('cancel-editor','关闭',closeEditor,'ap-quiet'));
       if (plan.actions.includes('interview.defer')) {
@@ -1489,10 +1489,11 @@ window.AgentBoardAfterparty = (() => {
 
     const available = id => members.has(id) && members.get(id).enabled !== false;
     const playable = id => available(id) && members.get(id).tableEligible!==false;
+    const interviewable = id => available(id) && members.get(id).available!==false;
     function rosterEditor(item,editor) {
       const {selected} = editor;
       const interview = editor.type==='interview';
-      const permitted = interview ? available : playable;
+      const permitted = interview ? interviewable : playable;
       const witnesses = unique(item.witnesses);
       const pool = interview ? witnesses : [...new Set([...witnesses,...members.keys()])];
       const panel = box('ap-editor',attr(key(title(interview?editor.chat?'聊聊这一局':'准备采访':'邀请再战'),'editor'),{tabindex:-1}),
@@ -1500,7 +1501,7 @@ window.AgentBoardAfterparty = (() => {
           '每张角色卡只占一席。沿用原名单时保留原桌公开设置，改名单时只邀请所选成员。'));
       const selection = attr(box('ap-people'),{role:'group','aria-label':interview?'采访成员':'新局成员'});
       for (const id of pool) {
-        selection.append(check('choose-'+id,name(id)+(permitted(id)?'':available(id)?' · 暂不能入桌':' · 缺卡'),selected.has(id),yes=>{
+        selection.append(check('choose-'+id,name(id)+(permitted(id)?'':!available(id)?' · 缺卡':interview?' · 暂时不可用':' · 暂不能入桌'),selected.has(id),yes=>{
           editDraft(editor);
           if (yes) selected.add(id);
           else selected.delete(id);
@@ -1612,12 +1613,16 @@ window.AgentBoardAfterparty = (() => {
       return item.can_confirm===false && issues.length>0 &&
         issues.every(issue=>['member_disabled','guest_offline','size_changed'].includes(issue?.code));
     }
+    function gathering(item) {
+      act('openGathering',{invite:item.id,id:item.gathering},()=>inform('请在组局卡核对当前阵容。'));
+    }
     function prefill(invite,adjust=false) {
       const {id,rev} = invite;
       if (expired(invite)) return inform(messages.expired,()=>reload(),true);
       act('request',requestFor('invite.prefill',{id},null,rev),data=>{
         requireData(!expired(invite) && !expired(data) && data.status !== 'expired','expired');
         requireData(data.id===id && data.rev===rev && data.status==='accepted','conflict');
+        if (positive(data.gathering)) return gathering(data);
         const config = lobbyConfig(data.config);
         const reason = problem(data,config);
         requireData(!reason || adjust && canAdjust(data),reason);
@@ -1637,9 +1642,10 @@ window.AgentBoardAfterparty = (() => {
         // Acceptance has committed. Refresh on any discrepancy; never repeat
         // the acceptance merely because the lobby handoff was interrupted.
         page.data.items = page.data.items.map(i=>i.id===id ? result:i);
-        render('prefill-'+id);
+        render((positive(result.gathering)?'gather-':'prefill-')+id);
         const received = lobbyConfig(result.config);
         requireData(received && JSON.stringify(received)===JSON.stringify(lobbyConfig(invite.config)),'selection_changed');
+        if (positive(result.gathering)) return gathering(result);
         if (list(result.actions).includes('invite.prefill') && (adjust && canAdjust(result) ||
             !problem(result,received) && result.can_confirm===true)) {
           prefill(result,adjust);
@@ -1653,7 +1659,10 @@ window.AgentBoardAfterparty = (() => {
       if (!records.length && !page.cursors?.length) {
         return empty('invites','还没有再战邀约','从共同回忆里选一局，就可以邀请成员再玩一次。');
       }
-      const body = box('ap-single',hint('接受邀约只会预填游戏大厅，确认席位后再手动开局。'));
+      const managed = records.some(i=>positive(i.gathering_limit) || positive(i.gathering));
+      const body = box('ap-single',hint(managed
+        ? '标有征询次数的邀约会逐一询问，其他邀约预填大厅。开桌都要你确认。'
+        : '接受邀约只会预填游戏大厅，确认席位后再手动开局。'));
       for (const item of records) {
         const waiting = ['pending','deferred','accepted'].includes(item.status);
         const state = waiting && expired(item) ? 'expired' : item.status;
@@ -1683,10 +1692,21 @@ window.AgentBoardAfterparty = (() => {
           }
           const reason = problem(item,config);
           if (reason) entry.append(hint(messages[reason]));
+          const ballot = positive(item.gathering_limit) && list(item.actions).includes('invite.accept');
+          if (ballot) entry.append(hint('接受后逐一征询，最多 '+item.gathering_limit+' 次模型调用，按尝试计费。人齐后等你确认。'));
+          if (state==='accepted' && positive(item.gathering)) {
+            entry.append(hint('已交给同伴张罗。请在组局卡查看答复和开桌费用。'));
+            actions.append(button('gather-'+item.id,'查看组局卡',ports.openGathering && (()=>gathering(item)),'ap-primary'));
+          }
           const choices = state==='accepted' ? [['prefill','预填大厅'],['revoke','撤回']] :
-            [['accept','接受并预填'],['defer','稍后再说'],['decline','拒绝'],['revoke','撤回']];
+            [['accept',ballot?'接受并征询':'接受并预填'],['defer','稍后再说'],['decline','拒绝'],['revoke','撤回']];
           for (const [op,label] of choices) {
             if (!list(item.actions).includes('invite.'+op)) continue;
+            if (op==='prefill' && positive(item.gathering)) continue;
+            if (op==='accept' && ballot) {
+              actions.append(button(op+'-'+item.id,label,!reason && ports.openGathering && (()=>respond(item,op)),'ap-primary'));
+              continue;
+            }
             const lobby = op==='accept' || op==='prefill';
             const can = !lobby || (!reason && ports.prefillGame && (op!=='prefill' || item.can_confirm===true));
             actions.append(button(op+'-'+item.id,label,can && (()=>op==='prefill'?prefill(item):respond(item,op)),
@@ -1745,7 +1765,7 @@ window.AgentBoardAfterparty = (() => {
           if (labels.has(label)) duplicate.add(label);
           labels.add(label);
           members.set(m.id,{id:m.id,name:label,avatar:m.avatar,portrait:m.portrait,enabled:m.enabled,
-            tableEligible:m.tableEligible});
+            tableEligible:m.tableEligible,available:m.available});
         }
         for (const m of members.values()) m.duplicate = duplicate.has(m.name);
       }

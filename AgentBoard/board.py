@@ -47,6 +47,12 @@ def encode(obj):
     return json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
 
 def read_profiles(path):
+    """One invocation snapshot. Only writers use the original, unresolved records."""
+    from model_access import resolve, snapshot
+    return resolve(*snapshot(path))
+
+
+def read_raw_profiles(path):
     """A settings save must never discard an earlier duplicate card or field."""
     try:
         profiles = parse_json(Path(path).read_text(encoding="utf-8-sig"))
@@ -165,7 +171,8 @@ class Board:
         p = self.team[agent]
         # The CLI may override run options in memory. Compare the persisted
         # member to the original file snapshot, not those temporary options.
-        self._profile_stamp = json.dumps(p, sort_keys=True)
+        from model_access import stamp
+        self._profile_stamp = stamp(p)
         self.task_tools = frozenset(p["task_tools"])
         if not self.task_tools <= {"create","claim","resolve"}:
             raise ValueError("未知的任务权限")
@@ -209,7 +216,8 @@ class Board:
             con.close()
 
     def check_profile(self):
-        if json.dumps(read_profiles(self._profiles).get(self.me), sort_keys=True) != self._profile_stamp:
+        from model_access import matches
+        if not matches(self._profile_stamp, read_profiles(self._profiles).get(self.me)):
             raise RuntimeError("角色卡或任务权限已变更，请重新开始本轮任务")
 
     @contextmanager

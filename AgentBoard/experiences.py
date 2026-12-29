@@ -98,7 +98,7 @@ def history(c, profiles, agent, *, peer=None, before=None):
     if peer is not None:
         _known(profiles, peer)
         _require(peer != agent, "请选择另一位成员")
-    page = bonds.history(c, agent, peer=peer, before=before, limit=20)
+    page = bonds.history(c, agent, peer=peer, before=before, limit=20, profiles=profiles)
     games = [r for r in page["items"] if r["source"] == "game"]
     headers = game_headers(c, {r["origin"]["room"] for r in games})
     for record in games:
@@ -201,6 +201,7 @@ def change(c, profiles, data):
              "这条记忆不属于当前成员")
     if action == "forget":
         return bonds.forget(c, key, rev)
+    _require(item["source"] != "campaign", "已确认的战役纪念只能遗忘")
     if item["source"] == "game":
         _require(item["kind"] == "impression", "公开结算由原局提供，可以遗忘，不能修改")
         choice = _round(lambda room: public_rounds.options(c, profiles, room), item["origin"])
@@ -253,6 +254,10 @@ def validate(c, profiles, damaged_rooms):
         return room_turns.checked_roster(c, topic)
 
     def verify(item):
+        if item["source"] == "campaign":
+            from ab6_campaign import evidence
+            evidence(c, item)
+            return
         source = item["origin"]
         if item["source"] == "room":
             topic, line = _id(source["topic"]), _id(source["line"])
@@ -522,11 +527,19 @@ def _timeline(c, facts, params, times, before, notes, limit, check):
         sql += " AND (at,id)<(?,?)"
         args.extend(before)
     rows = c.execute(sql + " ORDER BY at DESC,id DESC LIMIT ?", (*args, limit if check is None else -1))
-    events = (dict(at=at, ref=dict(memory_id=key, rev=1)) for at, key, room, number, game in rows
-              if check is None or check(key, room, number, game))
-    ordered = merge(events, notes, reverse=True,
+
+    def events():
+        for at, key, room, number, game in rows:
+            if check is not None and not check(key, room, number, game):
+                continue
+            item = dict(at=at, ref=dict(memory_id=key, rev=1))
+            if limit is None:  # Internal evidence stream only. AP1's page shape is unchanged.
+                item.update(room=room, round=number, game_type=game)
+            yield item
+
+    ordered = merge(events(), notes, reverse=True,
                     key=lambda r: (r["at"], (r.get("memory_ref") or r["ref"])["memory_id"]))
-    return list(islice(ordered, limit))
+    return ordered if limit is None else list(islice(ordered, limit))
 
 
 def _pairs(c, public, rows, active, owner, limit, check):
@@ -551,6 +564,22 @@ def relation_page(c, profiles, audience, *, kind, filters, before, limit, privat
                   resolve=None, owner_history=False):
     """AP1 metadata in a host read transaction. Without resolve, return only an unverified SQL index."""
     _require(kind in ("pairs", "events", "rooms") and type(limit) is int and 1 <= limit <= 51)
+    return _read_relations(c, profiles, audience, kind, filters, before, limit, private_owner, resolve, owner_history)
+
+
+def relation_evidence(c, profiles, audience, *, owner, peer, private_owner, resolve):
+    """Stream the same authorized event keys and explicit tags for one host read.
+
+    Exclude bodies, revisions of other cards and hidden events. Only a trusted
+    resolver may traverse beyond a page, and only inside the read transaction.
+    """
+    if not callable(resolve):
+        raise PermissionError
+    return _read_relations(c, profiles, audience, "events", dict(owner=owner, peer=peer),
+                           None, None, private_owner, resolve, False)
+
+
+def _read_relations(c, profiles, audience, kind, filters, before, limit, private_owner, resolve, owner_history):
     if type(owner_history) is not bool or owner_history and (
             kind != "rooms" or audience or private_owner is not None or resolve is None):
         raise PermissionError

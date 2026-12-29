@@ -1,0 +1,158 @@
+/* Measure the space inside the workspace, including a narrow side panel. */
+.chem-panel {
+  --chem-tone: color-mix(in srgb, var(--violet, #694bdc) 86%, var(--ink, #232132));
+  --chem-muted: color-mix(in srgb, var(--muted, #838393) 58%, var(--ink, #232132));
+  --chem-surface: var(--surface, #fff);
+  --chem-edge: var(--edge, #e9e9f0);
+  --chem-soft: var(--soft, #f0edff);
+  --chem-primary: color-mix(in srgb, var(--accent, #7155ec) 90%, #261863);
+  container: chemistry / inline-size;
+  margin-inline: auto;
+  padding: 1rem clamp(.75rem, 3%, 2rem) max(1.5rem, env(safe-area-inset-bottom));
+  max-inline-size: 60rem;
+  min-inline-size: 0;
+  color: var(--ink, #232132);
+  font-size: .9375rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+.chem-panel, .chem-panel * { box-sizing: border-box; }
+.chem-panel * { min-inline-size: 0; }
+.chem-panel :is(h2,h3,p,ul,form,fieldset,legend) { margin: 0; padding: 0; border: 0; }
+.chem-panel .chem-title {
+  font-size: 1.5rem;
+  line-height: 1.4;
+  font-weight: 680;
+  padding-block-end: .875rem;
+  border-block-end: 1px solid var(--chem-edge);
+}
+.chem-panel .chem-body { display: grid; gap: .875rem; margin-block-start: 1.125rem; }
+.chem-panel .chem-heading { color: var(--chem-tone); font-size: 1.125rem; line-height: 1.45; }
+.chem-panel .chem-question {
+  border-inline-start: .25rem solid var(--chem-tone);
+  border-radius: .25rem .75rem .75rem .25rem;
+  background: var(--chem-soft);
+  font-weight: 600;
+  font-size: 1.0625rem;
+  padding: 1rem;
+}
+.chem-panel .chem-hint, .chem-panel .chem-miss {
+  color: var(--chem-muted);
+  font-size: .875rem;
+  font-variant-numeric: tabular-nums;
+}
+.chem-panel .chem-warning { color: color-mix(in srgb, #d53550 60%, var(--ink, #232132)); }
+.chem-panel .chem-roster, .chem-panel .chem-options {
+  display: grid;
+  gap: .625rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+}
+.chem-panel .chem-row, .chem-panel .chem-seat, .chem-panel .chem-choice {
+  display: flex;
+  align-items: center;
+  gap: .5rem .75rem;
+  flex-wrap: wrap;
+}
+.chem-panel .chem-choice {
+  flex-wrap: nowrap;
+  min-block-size: 3rem;
+  background: var(--chem-surface);
+  border: 1px solid var(--chem-edge);
+  border-radius: .75rem;
+  padding: .625rem .75rem;
+  cursor: pointer;
+}
+.chem-panel .chem-choice input {
+  flex: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  accent-color: var(--chem-tone);
+}
+.chem-panel .chem-choice:has(input:checked) {
+  background: var(--chem-soft);
+  border-color: var(--chem-tone);
+  color: var(--chem-tone);
+}
+.chem-panel .chem-choice:has(input:disabled) { color: var(--chem-muted); cursor: not-allowed; }
+.chem-panel .chem-list { list-style: none; }
+.chem-panel .chem-group { padding-block: .5rem 1.25rem; }
+.chem-panel .chem-name { font-weight: 620; max-inline-size: 100%; }
+.chem-panel .chem-seat, .chem-panel .chem-comparison {
+  padding-block: .75rem;
+  border-block-end: 1px solid var(--chem-edge);
+  min-block-size: 3.5rem;
+}
+.chem-panel .chem-seat .chem-name { flex: 1 1 8rem; }
+.chem-panel .chem-comparison {
+  display: grid;
+  align-items: center;
+  gap: .5rem 1rem;
+  grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, 1.35fr)) auto;
+}
+.chem-panel .chem-hit { color: var(--chem-tone); font-size: .875rem; }
+.chem-panel button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  font-weight: 580;
+  line-height: 1.5;
+  text-align: start;
+  color: var(--chem-tone);
+  background: var(--chem-soft);
+  border: 1px solid transparent;
+  padding: .5rem 1rem;
+  border-radius: .625rem;
+  min-block-size: max(44px, 2.75rem);
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  cursor: pointer;
+  transition: none;
+}
+.chem-panel .chem-primary { background: var(--chem-primary); color: #fff; }
+.chem-panel .chem-secondary { background: transparent; color: var(--chem-muted); }
+.chem-panel .chem-person {
+  justify-self: start;
+  padding-inline: 0;
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: .22em;
+}
+.chem-panel button:disabled {
+  color: var(--chem-muted);
+  background: var(--quiet, #f5f5fa);
+  opacity: 1;
+  cursor: not-allowed;
+}
+.chem-panel button:not(:disabled):active { box-shadow: inset 0 0 0 2px currentColor; }
+.chem-panel :is(button,input,[tabindex]):focus-visible {
+  outline: 3px solid var(--chem-tone);
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .chem-panel button:enabled:hover, .chem-panel .chem-choice:has(input:enabled):hover {
+    border-color: var(--chem-tone);
+  }
+  .chem-panel .chem-primary:enabled:hover { background: #573cc2; }
+}
+@container chemistry (max-width: 38rem) {
+  .chem-panel .chem-comparison { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .chem-panel .chem-comparison strong { grid-area: 1 / 2; justify-self: end; }
+}
+@container chemistry (max-width: 24rem) {
+  .chem-panel .chem-row button { flex: 1 0 100%; }
+  .chem-panel .chem-seat button { flex-basis: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chem-panel :is(button,input,label) { animation: none; transition: none; }
+}
+@media (forced-colors: active) {
+  .chem-panel :is(button,input,[tabindex]):focus-visible { outline-color: Highlight; }
+  .chem-panel .chem-choice:has(input:checked) { border-color: Highlight; }
+}

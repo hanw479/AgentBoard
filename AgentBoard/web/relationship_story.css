@@ -1,0 +1,181 @@
+/* The workspace supplies its own light and dark theme tokens. */
+.relationship-story {
+  --rs-ink: var(--ink, #232132);
+  --rs-muted: color-mix(in srgb, var(--muted, #838393) 58%, var(--rs-ink));
+  --rs-violet: var(--violet, #694bdc);
+  --rs-edge: var(--edge, #e9e9f0);
+  --rs-quiet: var(--quiet, #f5f5fa);
+  --rs-soft: var(--soft, #f0edff);
+  --rs-paper: var(--surface, #fff);
+  container: story / inline-size;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  max-inline-size: 62rem;
+  margin-inline: auto;
+  padding: 1.25rem clamp(.875rem, 3%, 2rem) max(2rem, env(safe-area-inset-bottom));
+  font-size: .9375rem;
+  color: var(--rs-ink);
+  line-height: 1.6;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.relationship-story * { box-sizing: border-box; min-inline-size: 0; }
+.relationship-story :is(h2, h3, p, ol) { margin: 0; }
+.relationship-story h2 { font-size: 1.5625rem; line-height: 1.35; font-weight: 680; }
+.relationship-story h3 { font-size: 1.0625rem; font-weight: 650; }
+.relationship-story .rs-hint {
+  color: var(--rs-muted);
+  font-size: .8125rem;
+  font-variant-numeric: tabular-nums;
+}
+.relationship-story :is(.rs-line, .rs-actions, .rs-pages, .rs-notice, .rs-point) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .25rem .75rem;
+}
+.relationship-story :is(.rs-line, .rs-point) { justify-content: space-between; }
+.relationship-story :is(select, button) {
+  max-inline-size: 100%;
+  min-block-size: 2.75rem;
+  font: inherit;
+  border-radius: .625rem;
+  cursor: pointer;
+}
+.relationship-story button {
+  padding: .375rem .875rem;
+  border: 1px solid transparent;
+  color: var(--rs-violet);
+  background: var(--rs-soft);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  transition: none;
+}
+.relationship-story .rs-link {
+  padding-inline: .25rem;
+  color: var(--rs-violet);
+  background: transparent;
+  font-size: .875rem;
+  text-align: start;
+  min-inline-size: 2.75rem;
+}
+.relationship-story :is(select, button, [tabindex]):focus-visible {
+  outline: 2px solid var(--rs-violet);
+  outline-offset: 2px;
+}
+.relationship-story button[aria-disabled=true] { color: var(--rs-muted); cursor: wait; }
+.relationship-story button:active { border-color: currentColor; }
+.relationship-story :is(.rs-pair, .rs-choices) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .875rem;
+  margin-block-start: 1rem;
+}
+.relationship-story .rs-field { color: var(--rs-muted); font-size: .875rem; }
+.relationship-story select {
+  display: block;
+  margin-block-start: .25rem;
+  inline-size: 100%;
+  padding: .5rem .625rem;
+  background: var(--rs-paper);
+  border: 1px solid color-mix(in srgb, var(--rs-muted) 75%, var(--rs-paper));
+  color: var(--rs-ink);
+  font-size: 1rem;
+  text-overflow: ellipsis;
+}
+.relationship-story .rs-choices {
+  gap: .25rem;
+  border-radius: .875rem;
+  background: var(--rs-quiet);
+  padding: .25rem;
+  margin-block-end: 1.5rem;
+}
+.relationship-story .rs-choices button { background: transparent; color: var(--rs-muted); }
+.relationship-story .rs-choices [aria-pressed=true] {
+  background: var(--rs-paper);
+  color: var(--rs-violet);
+  border-color: var(--rs-violet);
+}
+.relationship-story .rs-content {
+  display: grid;
+  grid-template-columns: minmax(21rem, .85fr) minmax(0, 1.15fr);
+  gap: 2rem;
+  align-items: start;
+}
+.relationship-story :is(.rs-content, .rs-notice):empty { display: none; }
+.relationship-story .rs-notice { margin-block-end: .875rem; row-gap: .75rem; }
+.relationship-story .rs-notice .rs-hint { font-size: .875rem; }
+.relationship-story .rs-overview {
+  padding: 1.125rem;
+  background: var(--rs-quiet);
+  border-radius: 1rem;
+}
+.relationship-story .rs-count { margin-block: .25rem .5rem; }
+.relationship-story .rs-count strong {
+  font-size: 2rem;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: var(--rs-violet);
+}
+.relationship-story .rs-private {
+  border-block-start: 1px solid var(--rs-edge);
+  margin-block: 1rem .25rem;
+  padding-block-start: .875rem;
+}
+.relationship-story .rs-axis {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: .625rem;
+  padding-block-start: .5rem;
+  align-items: baseline;
+}
+.relationship-story .rs-axis + .rs-axis { border-block-start: 1px solid var(--rs-edge); }
+.relationship-story .rs-axis > .rs-hint { padding-block: .5rem; }
+.relationship-story .rs-point { column-gap: .125rem; font-variant-numeric: tabular-nums; }
+.relationship-story .rs-point .rs-link { font-size: .8125rem; font-weight: 500; }
+.relationship-story .rs-point + .rs-point .rs-link { color: var(--rs-muted); }
+.relationship-story .rs-history > .rs-hint { margin-block-start: 1rem; }
+.relationship-story .rs-timeline {
+  list-style: none;
+  padding: 0;
+  margin-block-start: 1rem;
+}
+.relationship-story .rs-entry {
+  position: relative;
+  padding: 0 0 1.25rem 1rem;
+  margin-inline-start: .3125rem;
+  border-inline-start: 1px solid var(--rs-edge);
+}
+.relationship-story .rs-entry:last-child { border-color: transparent; padding-block-end: 0; }
+.relationship-story .rs-entry::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: calc(-.3125rem - .5px);
+  inset-block-start: .4375rem;
+  inline-size: .625rem;
+  block-size: .625rem;
+  border-radius: 50%;
+  background: var(--rs-violet);
+}
+.relationship-story .rs-recent { color: var(--rs-violet); font-weight: 600; font-size: .8125rem; }
+.relationship-story .rs-text { margin-block-start: .375rem; line-height: 1.75; white-space: pre-wrap; }
+.relationship-story .rs-pages { justify-content: end; margin-block-start: 1rem; }
+@container story (max-width: 47rem) {
+  .relationship-story .rs-content { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+}
+@container story (max-width: 23rem) {
+  .relationship-story .rs-pair { gap: .5rem; }
+  .relationship-story .rs-notice button { inline-size: 100%; }
+  .relationship-story .rs-choices button { padding-inline: .25rem; }
+  .relationship-story .rs-overview { padding: .875rem; }
+}
+@container story (max-width: 20rem) {
+  .relationship-story .rs-axis { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}
+@media (hover: hover) and (pointer: fine) {
+  .relationship-story button:not([aria-disabled=true]):hover { text-decoration: underline; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .relationship-story :is(button, select) { transition: none; animation: none; }
+}

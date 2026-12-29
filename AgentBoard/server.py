@@ -2,11 +2,15 @@
 import argparse
 import chat_pages
 import private_turns
+import model_access
+import openai_model
 import character
 import growth
 import bonds
 import experiences
 import ap_host
+import ab6_host
+import away_host
 import portraits
 from extensions import local
 from contextlib import contextmanager
@@ -22,7 +26,7 @@ from urllib.parse import urlsplit, parse_qs
 import uuid
 import webbrowser
 
-from board import Board, PROFILES, clean, encode, rows, number, first_agent, read_profiles
+from board import Board, PROFILES, encode, rows, number, first_agent, read_profiles, read_raw_profiles
 from live import ROOT, model_for
 from model_protocol import parse_json
 from discussion import Discussion
@@ -105,10 +109,12 @@ class Workspace:
         self.room = Discussion(self)
         self.afterparty = ap_host.Afterparty(self)
         self.games = Games(self)
+        self.ab6 = ab6_host.Host(self)
         self.campaigns = mount_campaigns(db, self.config)
         for campaign in self.campaigns.values():
             campaign.workspace_lock = self.lock
         self.online = Online(self)
+        self.away = away_host.Host(self)
 
     @contextmanager
     def conn(self):
@@ -123,12 +129,39 @@ class Workspace:
     def config(self):
         return read_profiles(self.profiles)
 
+    @contextmanager
+    def _configuration_write(self):
+        # Serialize with role edits, including saves by a second workspace process.
+        with self.lock, model_access.writing(self.profiles):
+            with self.conn() as c:
+                c.execute("BEGIN IMMEDIATE")
+                before = self.config()
+                yield
+                self.away.role_changed(c, before, self.config())
+            self.ab6.refresh_authority()
+
+    def access(self, command):
+        if not isinstance(command, dict):
+            raise ValueError("设置请求无效")
+        action = command.get("action")
+        if action == "permissions":
+            return model_access.permissions(self.profiles, command)
+        if action in ("get", "catalog"):
+            return model_access.Directory(self.profiles).handle(command)
+        with self._configuration_write():
+            if action == "tools":
+                return model_access.permissions(self.profiles, command)
+            return model_access.Directory(self.profiles).handle(command)
+
     def save(self, agent, values):
-        with self.lock:
-            profiles = self.config()
+        """Compatibility for local Python callers with an unmanaged legacy role."""
+        with self._configuration_write():
+            profiles = read_raw_profiles(self.profiles)
             if agent not in profiles:
                 raise ValueError("未知成员")
             p = profiles[agent]
+            if "model_ref" in p:
+                raise ValueError("请在角色设置中重新载入接入参数")
             keep_card = isinstance(values, dict) and "instructions" not in values
             if keep_card:
                 values = {**values, "instructions": p.get("instructions", "")}
@@ -143,18 +176,12 @@ class Workspace:
             return self._store(profiles)
 
     def _store(self, profiles):
-        tmp = self.profiles.with_suffix(f".{uuid.uuid4().hex}.tmp")
-        try:
-            tmp.write_text(json.dumps(profiles, ensure_ascii=False, indent=2)+"\n",
-                           encoding="utf-8")
-            tmp.replace(self.profiles)
-        finally:
-            tmp.unlink(missing_ok=True)
+        model_access.store(self.profiles, profiles)
         return {"saved": True}
 
     def save_card(self, agent, values, base):
-        with self.lock:
-            profiles = self.config()
+        with self._configuration_write():
+            profiles = read_raw_profiles(self.profiles)
             if agent not in profiles:
                 raise ValueError("未知成员")
             profile = profiles[agent]
@@ -190,16 +217,28 @@ class Workspace:
                 c.execute("BEGIN IMMEDIATE" if writing else "BEGIN")
                 if not writing:
                     return experiences.preview(c, self.config(), data)
+                if not isinstance(data, dict):
+                    raise ValueError("记忆操作格式无效")
+                private = (data.get("kind") == "impression" if data.get("action") == "save" else
+                           type(data.get("id")) is int and 0 < data["id"] < 2**63 and bool(c.execute(
+                               "SELECT 1 FROM bond_memories WHERE id=? AND kind='impression'",
+                               (data["id"],)).fetchone()))
                 result, removed, scheduled = self.afterparty.change_memory(c, data)
             self.afterparty.revision += 1
+            if private:
+                self.ab6.private_edits += 1
             if removed:
-                for key, versions in list(self._preview_sources.items()):
-                    if removed.intersection(versions):
-                        self.preview(key, None)
-                self.afterparty.cancel_invalid()
+                self.invalidate_memories(removed)
             if scheduled:
                 self.afterparty.notify()
             return result
+
+    def invalidate_memories(self, removed):
+        self.ab6.cards.clear()
+        for key, versions in list(self._preview_sources.items()):
+            if removed.intersection(versions):
+                self.preview(key, None)
+        self.afterparty.cancel_invalid()
 
     def memory(self, data):
         with self.lock:
@@ -222,13 +261,19 @@ class Workspace:
 
     def avatar(self, agent, value):
         image = portraits.decode(value) if value is not None else None
-        with self.lock, self.conn() as c:
-            if agent not in self.config():
-                raise ValueError("未知成员")
-            if image is None:
-                c.execute("DELETE FROM avatars WHERE agent=?",(agent,))
-            else:
-                c.execute("INSERT OR REPLACE INTO avatars VALUES(?,?,?)",(agent,uuid.uuid4().hex,image))
+        with self.lock:
+            with self.conn() as c:
+                if agent not in self.config():
+                    raise ValueError("未知成员")
+                if image is None:
+                    changed = c.execute("DELETE FROM avatars WHERE agent=?", (agent,)).rowcount
+                else:
+                    changed = c.execute("INSERT OR REPLACE INTO avatars VALUES(?,?,?)",
+                                        (agent, uuid.uuid4().hex, image)).rowcount
+            if changed:
+                self.ab6.directory_epoch = uuid.uuid4().hex
+                if agent in self.ab6.workers.members:
+                    self.ab6.workers.invalidate()
         return {"saved":True}
 
     def backup(self, request=None):
@@ -256,18 +301,20 @@ class Workspace:
             agents = {}
             for key, profile in team.items():
                 provider = profile.get("provider", "")
-                member = {f: profile.get(f, v) for f, v in settings_fields(provider).items()}
-                member.update(name=profile.get("name", key), enabled=profile.get("enabled", True),
-                              provider=provider)
+                member = dict(name=profile.get("name", key), enabled=profile.get("enabled", True))
                 if view in ("games", "afterparty"):
                     member["tableEligible"] = table_eligible(key, profile)
-                if local and provider and provider != "openai":
-                    extra = local.presentation(key, provider, key == agent)
-                    for field in ("providerLabel", "defaults", "variants", "accent", "blockedLevels"):
-                        if field in extra:
-                            member[field] = extra[field]
-                    if extra.get("portrait") in FILES:
-                        member["portrait"] = extra["portrait"]
+                if view not in ("games", "afterparty"):
+                    member["available"] = (openai_model.eligible(profile) if provider == "openai"
+                                           else bool(local and provider and profile.get("model")))
+                elif view == "afterparty" and model_access.unavailable(profile):
+                    # AP1 permits some non-table characters to be interviewed. Only
+                    # report the additional denial when the current binding requires it.
+                    member["available"] = False
+                look = model_access.artwork(key, profile, local)
+                if look.get("portrait") not in FILES:
+                    look.pop("portrait", None)
+                member.update(look)
                 agents[key] = member
             if view == "chat":
                 private_turns.flush_failure(self, agent)
@@ -278,7 +325,7 @@ class Workspace:
             if view == "afterparty":
                 # A lightweight revision signal. Polling cannot create tasks, mark
                 # posts read, or issue a game or model command.
-                fields = ("name", "enabled", "avatar", "portrait", "tableEligible")
+                fields = ("name", "enabled", "avatar", "portrait", "tableEligible", "available")
                 directory = {key: {k: member[k] for k in fields if k in member}
                              for key, member in agents.items()}
                 return dict(agent=agent, agents=directory, revision=self.afterparty.revision,
@@ -313,6 +360,8 @@ class Workspace:
                 c.execute("BEGIN")
                 data["events"] = growth.history(c,agent=agent)
                 data["bonds"] = experiences.history(c, agents, agent)
+                if "relationship_story" in self.ab6.features:
+                    data["ab6_card"] = self.ab6.card_pass(agent, team)
                 data["card"] = character.fields(board.team[agent], optional=character.OPTIONAL)
                 data["prompts"] = {
                     "private":{"system":board.chat_system(), "memory":board.card_context(c)},
@@ -376,11 +425,11 @@ if local:
         if (not re.fullmatch(r"/(?:crew/)?[A-Za-z0-9_-]+\.png", _url) or _url in FILES
                 or _image != _images / _url.lstrip("/") or _image.resolve() != _image or not _image.is_file()):
             raise ValueError("本机扩展中的头像路径无效")
-        FILES[_url] = (_image, "image/png")
+        FILES[model_access.image_url(_url)] = (_image, "image/png")
 
 # Older processes keep their route table in memory while reading HTML from
 # disk. Only a host that serves these modules should request them in its page.
-_EXTENSIONS = ("beacon", "usage", "maintenance", "room", "bonds", "ap_reactions", "ap_panel")
+_EXTENSIONS = ("model_access", "beacon", "usage", "maintenance", "room", "bonds", "ap_reactions", "ap_panel")
 for _module in _EXTENSIONS:
     FILES[f"/{_module}.js"] = (_module + ".js", "text/javascript")
     FILES[f"/{_module}.css"] = (_module + ".css", "text/css")
@@ -390,6 +439,12 @@ _HOST_ASSETS = b"\n".join(
     f'<link rel="stylesheet" href="/{name}.css"><script src="/{name}.js" defer></script>'.encode("ascii")
     for name in _EXTENSIONS
 ) + b'\n<script src="/ap_host.js" defer></script>'
+
+for _module in (*ab6_host.assets(), *away_host.assets()):
+    FILES[f"/{_module}.js"] = (_module + ".js", "text/javascript")
+    FILES[f"/{_module}.css"] = (_module + ".css", "text/css")
+    _HOST_ASSETS += (f'\n<link rel="stylesheet" href="/{_module}.css">'
+                     f'<script src="/{_module}.js" defer></script>').encode("ascii")
 
 CAMPAIGN_FILES = campaign_files(CAMPAIGNS.values(), FILES)
 FILES.update(CAMPAIGN_FILES)
@@ -407,11 +462,15 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
-    def respond(self, data, status=200, mime="application/json"):
+    def respond(self, data, status=200, mime="application/json", *, view_version=None, relation_version=None):
         body = data if isinstance(data, bytes) else encode(data).encode()
         self.send_response(status)
         self.send_header("Content-Type", mime if mime.startswith("image/") else mime+"; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
+        if view_version:
+            self.send_header("X-AB6-View", view_version)
+        if relation_version:
+            self.send_header("X-AB6-Relation", relation_version)
         self.send_header("Cache-Control", "private, max-age=86400" if mime=="image/jpeg" else "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; "
@@ -486,7 +545,7 @@ class Handler(BaseHTTPRequestHandler):
             if url.path == "/api/cast":
                 return self.respond({"error": "桌游已改用工作台角色卡，请刷新页面。"}, 410)
             if writing:
-                if url.path in ("/api/afterparty", "/api/game", "/api/bonds", "/api/room", "/api/card"):
+                if url.path in ("/api/game-usage", "/api/model-access", "/api/ab6", "/api/away", "/api/afterparty", "/api/game", "/api/bonds", "/api/room", "/api/card"):
                     if (len(body) != size or self.headers.get("Content-Encoding")
                             or len(self.headers.get_all("Content-Length", [])) != 1 or url.query):
                         raise ValueError("请求参数无效，请刷新后重试。")
@@ -496,6 +555,32 @@ class Handler(BaseHTTPRequestHandler):
                         raise ValueError("请提供有效的 JSON 请求。") from None
                 else:
                     data = json.loads(body)
+                if url.path == "/api/game-usage":
+                    if (not isinstance(data, dict) or data.keys() != {"room", "god"}
+                            or type(data["god"]) is not bool):
+                        raise ValueError("用量查询无效")
+                    return self.respond(workspace.games.statistics(number(data["room"]), data["god"]))
+                if url.path == "/api/model-access":
+                    return self.respond(workspace.access(data))
+                if url.path == "/api/ab6":
+                    proofs = self.headers.get_all("X-AB6-Card", [])
+                    if len(proofs) > 1:
+                        raise ValueError("角色卡视角无效")
+                    proof = proofs[0] if proofs else None
+                    versions = self.headers.get_all("X-AB6-Relation", [])
+                    if len(versions) > 1 or versions and not re.fullmatch("[a-f0-9]{64}", versions[0]):
+                        raise ValueError("关系版本无效")
+                    relation = {"expected": versions[0] if versions else None}
+                    # Never extend the workspace lock over archive discovery or socket writes.
+                    if isinstance(data, dict) and data.get("action") == "campaign_album.candidates":
+                        return self.respond(workspace.ab6.handle(data, card_pass=proof, relation=relation))
+                    with workspace.lock:
+                        result = workspace.ab6.handle(data, card_pass=proof, relation=relation)
+                        mark = workspace.ab6.view_version(card=proof is not None and result["ok"])
+                    return self.respond(result, view_version=mark,
+                                        relation_version=relation.get("version") if result["ok"] else None)
+                if url.path == "/api/away":
+                    return self.respond(workspace.away.handle(data))
                 if url.path == "/api/afterparty":
                     return self.respond(workspace.afterparty.handle(data))
                 if url.path == "/api/game" and isinstance(data, dict) and data.get("action") == "new":
@@ -541,6 +626,11 @@ class Handler(BaseHTTPRequestHandler):
                 if url.path == "/api/memory":
                     return self.respond(workspace.memory(data))
                 if url.path == "/api/settings":
+                    # The old panel may update only a still-unmanaged profile.
+                    if "model_ref" in workspace.config().get(data["agent"], {}):
+                        return self.respond({"error": "设置已更新，请从角色设置重新载入。"}, 409)
+                    if isinstance(data.get("values"), dict) and "instructions" in data["values"]:
+                        raise ValueError("请在角色卡中保存补充指令")
                     return self.respond(workspace.save(data["agent"], data.get("values")))
             elif url.path == "/api/bonds":
                 args = parse_qs(url.query, keep_blank_values=True, strict_parsing=True)
@@ -573,7 +663,8 @@ class Handler(BaseHTTPRequestHandler):
             elif url.path == "/api/game":
                 q = {k:v[0] for k,v in parse_qs(url.query).items()}
                 with workspace.lock:
-                    info=workspace.games.state(number(int(q.get("room",0)),0),q.get("god")=="1")
+                    info = workspace.games.state(number(int(q.get("room", 0)), 0),
+                                                 q.get("god") == "1", include_usage=False)
                     info["online"]=workspace.online.info()
                 return self.respond(info)
             elif url.path in ("/api/avatar","/api/events"):
@@ -604,10 +695,15 @@ class Handler(BaseHTTPRequestHandler):
                     return self.stream(workspace, q)
                 if q.get("full", "0") not in ("0","1"):
                     raise ValueError("无效的导出标志")
-                return self.respond(workspace.state(
-                    q.get("agent"), number(int(q.get("chat", 0)),0), q.get("view", "chat"),
-                    number(int(q.get("take", 80))), before=number(int(q.get("before", 0)),0),
-                    after=number(int(q.get("after", 0)),0), full=q.get("full")=="1", version=q.get("version","")))
+                with workspace.lock:
+                    result = workspace.state(
+                        q.get("agent"), number(int(q.get("chat", 0)),0), q.get("view", "chat"),
+                        number(int(q.get("take", 80))), before=number(int(q.get("before", 0)),0),
+                        after=number(int(q.get("after", 0)),0), full=q.get("full")=="1", version=q.get("version",""))
+                    mark = None
+                    if q.get("ab6") in ("public", "card"):
+                        mark = workspace.ab6.view_version(card=q["ab6"] == "card" and "ab6_card" in result)
+                return self.respond(result, view_version=mark)
             self.respond({"error": "未找到"}, 404)
         except ap_host.AutomationChanged as exc:
             self.respond({"error": str(exc)}, 409)
@@ -704,6 +800,9 @@ def main():
             for service in server.workspace.campaigns.values():
                 service.shutdown()
             if not args.campaigns_only:
+                server.workspace.afterparty.shutdown()
+                server.workspace.games.shutdown()
+                server.workspace.ab6.workers.shutdown()
                 with server.workspace.lock:
                     server.workspace.online.stop()
 

@@ -25,7 +25,13 @@ def eligible(agent, profile):
         return False
     if profile.get("provider") == "openai":
         return openai_model.eligible(profile)
-    return bool(local and local.table_eligible(agent, profile))
+    if not local or not profile.get("provider"):
+        return False
+    try:
+        return bool(local.table_eligible(agent, profile))
+    except Exception:
+        # A missing local adapter must not disclose its diagnostic or block roster repair.
+        return False
 
 
 def players(c, profiles):

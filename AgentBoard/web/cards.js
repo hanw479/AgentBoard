@@ -30,14 +30,14 @@ function optionalProfile(form,base){
  return extra;
 }
 const ranges = {trait:'自主设定',private:'私聊常驻',shared:'共享记忆',recall:'私聊按需',self:'私聊自记',group_self:'群聊自记'};
-const badges = {user:'你设定的',agent:'模型自记',legacy:'已有笔记'};
+const badges = {user:'你设定的',agent:'角色自记',legacy:'已有笔记'};
 
 function renderCard(stream){
  const draft=cardDrafts.get(agent);
  const old=stream.querySelector('.character');
  const same=old?.dataset.owner===agent && old.dataset.section===cardSection;
  if(same && cardSection==='profile' && draft){
-    old.querySelectorAll('[data-agent] .roleName').forEach(el=>{el.textContent=el.title=roleName(el.closest('button').dataset.agent)});
+    old.querySelectorAll('[data-agent] .roleName').forEach(el=>{el.textContent=el.title=displayName(el.closest('button').dataset.agent)});
     old.querySelector('.editAvatar').innerHTML=avatarContent();
     old.querySelector('.traitBox').innerHTML=traits();
     return;
@@ -45,12 +45,12 @@ function renderCard(stream){
  const kept=same?stream.scrollTop:0;
  const ids=Object.keys(state.agents);
  const members=ids.length>3?`<select aria-label="切换角色卡" id="cardMember">${ids.map(k=>
-    `<option value="${esc(k)}" ${k===agent?'selected':''}>${esc(roleName(k))} · ${esc(k)}</option>`).join('')}</select>`:
+    `<option value="${esc(k)}" ${k===agent?'selected':''}>${esc(displayName(k))}</option>`).join('')}</select>`:
     ids.map(k=>`<button data-agent="${esc(k)}" aria-pressed="${k===agent}">${robot(k)}${nameChip(k)}</button>`).join('');
  const sections=[['profile','个性设定'],['notes','记忆设定'],['preview','提示词预览'],['events','变更记录']];
  if(state.bonds&&typeof bondsUI!=='undefined')sections.splice(2,0,['bonds','关系记忆']);
  stream.innerHTML=`<div class="character" data-owner="${esc(agent)}" data-section="${cardSection}">
-    <div class="cardHeader"><button class="editAvatar" aria-label="更换头像" title="更换头像">${avatarContent()}</button><div class="cardName"><strong>${esc(state.card.name)}</strong><small>${esc(state.agents[agent].model)}</small></div>
+    <div class="cardHeader"><button class="editAvatar" aria-label="更换头像" title="更换头像">${avatarContent()}</button><div class="cardName"><strong>${esc(state.card.name)}</strong><small>角色档案</small></div>
     <div class="cardSwitch">${members}</div></div>
     <div class="cardTabs">${sections.map(([k,t])=>`<button data-section="${k}" aria-pressed="${k===cardSection}">${t}${k==='notes'?` <span>${state.items.length}</span>`:''}${k==='profile'&&draft?' •':''}</button>`).join('')}</div>
     ${cardSection==='profile'?profileForm(draft):cardSection==='notes'?memoryList():cardSection==='events'?eventTab():cardSection==='bonds'&&state.bonds&&typeof bondsUI!=='undefined'?bondsUI.tab():promptView()}
@@ -133,7 +133,7 @@ function profileForm(draft){
 function memoryList(){
  const cp=state.checkpoint;
  return `<div class="memoryHead"><b>角色记忆</b><button class="cta" data-add-note>${icon('plus',16)}新增记忆</button></div>
- <p class="cardHint">模型可补充自己的偏好和经验。自主设定始终加载。私聊、群聊各保留最近 3 条经验常驻，较早的自记可在私聊检索。</p>
+ <p class="cardHint">角色可以记下自己的偏好和经验。自主设定始终加载。私聊、群聊各保留最近 3 条经验常驻，较早的自记可在私聊检索。</p>
  ${cp?.progress?`<details class="checkpoint"><summary>工作断点 · ${esc(cp.progress)}</summary>下一步 · ${esc(cp.next_step)}</details>`:''}
  ${state.items.map((m,i)=>`<div class="memoryItem">
  <div class="memoryTop"><b>${esc(m.key)}</b><button data-edit-note="${i}">编辑</button><button data-delete-note="${i}">删除</button></div>
@@ -145,7 +145,7 @@ function memoryList(){
 function promptView(){
  const p=state.prompts[contextMode];
  return `<div class="memoryHead"><b>已保存的提示词</b><div class="cardSwitch"><button data-context="private" aria-pressed="${contextMode==='private'}">私聊</button><button data-context="group" aria-pressed="${contextMode==='group'}">群聊</button></div></div>
- <p class="cardHint">${cardDrafts.has(agent)?'个性设定有未保存的更改。':''}本地生成预览，不调用模型。实际对话还会附上本轮消息和工具说明。</p>
+ <p class="cardHint">${cardDrafts.has(agent)?'个性设定有未保存的更改。':''}预览在本机生成，不会发出请求。实际对话还会附上本轮消息和工具说明。</p>
  <div class="promptText">${esc(p.system)}</div>
  <b>随提示词附带的记忆 · ${p.memory.length}</b>
  ${state.bonds?'<p class="cardHint">运行时还会按在场成员带入最多 3 条共同经历和 3 条本人的看法，可在「关系记忆」中查看。</p>':''}
@@ -167,7 +167,7 @@ function openMemory(m={},deleting=false){
  const scopes=['private','shared','recall'];
  const scope=scopes.includes(m.scope)?m.scope:'private';
  dialog.innerHTML=`<form autocomplete="off">
- <div class="bar">${title} · ${esc(roleName(owner))}<button type="button" class="icon" aria-label="关闭">${icon('x')}</button></div>
+ <div class="bar">${title} · ${esc(typeof displayName==='function'?displayName(owner):roleName(owner))}<button type="button" class="icon" aria-label="关闭">${icon('x')}</button></div>
  ${deleting?`<p>确定删除「${esc(m.key)}」？删除后不会再加载这条记忆，已有对话记录仍会保留。</p>`:`
  <label>记忆标题<input name="key" placeholder="例如，讨论习惯" required maxlength="48" value="${esc(m.key)}" ${m.rev?'readonly':''}></label>
  <label>记忆内容<textarea name="body" rows="4" maxlength="240" required placeholder="写下你希望角色长期记住的事…">${esc(m.body)}</textarea></label>

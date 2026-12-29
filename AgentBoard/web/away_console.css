@@ -1,0 +1,199 @@
+/* Inside the host-supplied workbench panel, including narrow dialog content. */
+.away-console {
+  --ac-text: var(--ink, #232132);
+  --ac-hint: color-mix(in srgb, var(--muted, #838393) 48%, var(--ac-text));
+  --ac-accent: color-mix(in srgb, var(--violet, #694bdc) 86%, var(--ac-text));
+  --ac-soft: var(--soft, #f0edff);
+  --ac-edge: var(--edge, #e9e9f0);
+  --ac-danger: color-mix(in srgb, #ce334f 56%, var(--ac-text));
+  container: away-console / inline-size;
+  max-inline-size: 65rem;
+  margin-inline: auto;
+  padding: 1rem clamp(12px, 3%, 2rem) max(1.75rem, env(safe-area-inset-bottom));
+  color: var(--ac-text);
+  font-size: .9375rem;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.away-console, .away-console * { box-sizing: border-box; min-inline-size: 0; }
+.away-console [hidden] { display: none !important; }
+.away-console p:empty { display: none; }
+.away-console :is(h2, h3, p) { margin: 0; color: inherit; }
+.away-console h2 { font-size: 1.5rem; line-height: 1.3; }
+.away-console h3 { font-size: 1.0625rem; line-height: 1.45; font-weight: 650; }
+.away-console .away-console-line, .away-console .away-console-actions, .away-console .away-console-usage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem .75rem;
+}
+.away-console .away-console-line, .away-console .away-console-usage { justify-content: space-between; }
+.away-console .away-console-note, .away-console .away-console-service {
+  color: var(--ac-hint);
+  font-size: .875rem;
+  text-wrap: pretty;
+}
+.away-console .away-console-summary, .away-console .away-console-recovery {
+  display: grid;
+  gap: .7rem;
+  margin-block-start: 1rem;
+  padding: clamp(.875rem, 3cqi, 1.375rem);
+  background: var(--ac-soft);
+  border-radius: 1rem;
+}
+.away-console .away-console-mode { font-size: 1.25rem; color: var(--ac-accent); }
+.away-console .away-console-service::before {
+  content: "";
+  display: inline-block;
+  inline-size: .56rem;
+  block-size: .56rem;
+  margin-inline-end: .5rem;
+  background: currentColor;
+  border-radius: 50%;
+  vertical-align: .06em;
+}
+.away-console .away-console-live::before { background: var(--green, #29b784); }
+.away-console .away-console-usage {
+  border-block-start: 1px solid color-mix(in srgb, var(--ac-accent) 20%, transparent);
+  padding-block-start: .75rem;
+  gap: .25rem .75rem;
+}
+.away-console .away-console-confirmation {
+  display: grid;
+  gap: .75rem;
+  padding: 1rem;
+  border-radius: .75rem;
+  background: var(--surface, #fff);
+}
+.away-console .away-console-columns {
+  margin-block-start: 1.625rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 1.75rem clamp(1.5rem, 5cqi, 3rem);
+}
+.away-console .away-console-settings, .away-console .away-console-section, .away-console .away-console-side {
+  display: grid;
+  gap: .75rem;
+  align-content: start;
+}
+.away-console .away-console-side { gap: 1.375rem; }
+.away-console .away-console-section + .away-console-section,
+.away-console .away-console-settings h3:not(:first-child) {
+  border-block-start: 1px solid var(--ac-edge);
+  padding-block-start: 1.25rem;
+}
+.away-console .away-console-section > button { justify-self: start; }
+.away-console .away-console-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .875rem 1.25rem;
+}
+.away-console .away-console-field {
+  display: grid;
+  align-content: end;
+  gap: .375rem;
+  font-size: .875rem;
+  font-weight: 550;
+}
+.away-console .away-console-choose {
+  display: flex;
+  gap: .625rem;
+  flex-wrap: wrap;
+  align-items: end;
+}
+.away-console .away-console-choose label { flex: 1 1 11rem; }
+.away-console .away-console-check {
+  display: flex;
+  align-items: center;
+  gap: .625rem;
+  min-block-size: 44px;
+  cursor: pointer;
+}
+.away-console input[type=checkbox] {
+  flex: none;
+  margin: 0;
+  inline-size: 1.2rem;
+  block-size: 1.2rem;
+  accent-color: var(--accent, #7155ec);
+}
+.away-console .away-console-field :is(input, select) {
+  display: block;
+  margin: 0;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  min-block-size: max(44px, 2.75rem);
+  padding: .45rem .625rem;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--ac-text);
+  background: var(--surface, #fff);
+  border: 1px solid color-mix(in srgb, var(--ac-hint) 74%, var(--ac-edge));
+  border-radius: .625rem;
+}
+.away-console .away-console-field input[aria-invalid=true] { border-color: var(--ac-danger); }
+.away-console button {
+  min-block-size: max(44px, 2.75rem);
+  min-inline-size: min(44px, 100%);
+  max-inline-size: 100%;
+  padding: .55rem 1rem;
+  border: 1px solid var(--ac-edge);
+  border-radius: .675rem;
+  background: var(--surface, #fff);
+  color: var(--ac-accent);
+  font: inherit;
+  font-weight: 600;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition: none;
+}
+.away-console .away-console-primary {
+  color: white;
+  border-color: transparent;
+  background: color-mix(in srgb, var(--accent, #7155ec) 93%, #181334);
+}
+.away-console .away-console-danger { border-color: currentColor; color: var(--ac-danger); }
+.away-console .away-console-entry {
+  display: grid;
+  gap: .25rem;
+  justify-content: stretch;
+  width: 100%;
+  padding: .75rem 0;
+  text-align: start;
+  border: 0;
+  border-block-end: 1px solid var(--ac-edge);
+  border-radius: 0;
+  font-weight: 400;
+  background: transparent;
+}
+.away-console .away-console-entry span { white-space: pre-wrap; color: var(--ac-text); }
+.away-console button:disabled { cursor: not-allowed; opacity: .55; }
+.away-console button:enabled:active { box-shadow: inset 0 0 0 2px currentColor; }
+.away-console :is(input, select, button):focus-visible {
+  outline: 3px solid var(--ac-accent);
+  outline-offset: 2px;
+}
+.away-console .away-console-error, .away-console .away-console-warning { color: var(--ac-danger); }
+.away-console .away-console-field .away-console-error { font-weight: 400; }
+.away-console .away-console-entry:last-child { border-block-end: 0; }
+.away-console > :is(.away-console-notice, .away-console-error):not(:empty) { margin-block-start: .5rem; }
+.away-console .away-console-notice { color: var(--ac-accent); }
+@media (hover: hover) and (pointer: fine) {
+  .away-console button:enabled:hover { border-color: currentColor; }
+  .away-console .away-console-entry:enabled:hover { background: var(--quiet, #f5f5fa); }
+}
+@container away-console (max-width: 44rem) {
+  .away-console .away-console-columns { grid-template-columns: minmax(0, 1fr); }
+  .away-console .away-console-side { border-block-start: 1px solid var(--ac-edge); padding-block-start: 1.25rem; }
+}
+@container away-console (max-width: 21rem) {
+  .away-console .away-console-grid { grid-template-columns: minmax(0, 1fr); }
+  .away-console .away-console-actions button { flex: 1 1 auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .away-console, .away-console * { scroll-behavior: auto; }
+}

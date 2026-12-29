@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 import hashlib
 import json
+import model_access
 import re
 import sqlite3
 import threading
@@ -266,6 +267,8 @@ def send(ws, agent, chat, text, request_id=None, *, resume=False, expected_attem
     with ws.lock:
         flush_failure(ws, agent)
         board = Board(ws.db, agent, ws.profiles)
+        if model_access.unavailable(board.team[agent]):
+            raise ValueError("该角色暂时不可用，请检查角色设置")
         with ws.conn() as c:
             chat, work = _start(c, agent, chat, text, request_id, resume, agent in ws.running,
                                 expected_attempt)
@@ -354,7 +357,7 @@ class _Journal:
         self.prior = len(self.operations)
 
     def _check_card(self):
-        if self.ws.config().get(self.turn.agent) != self.board.team[self.turn.agent]:
+        if not model_access.same_member(self.board.team[self.turn.agent], self.ws.config().get(self.turn.agent)):
             raise RuntimeError("角色卡或权限已变更，请继续本轮对话")
 
     def before_dispatch(self):

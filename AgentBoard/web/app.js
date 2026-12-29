@@ -82,13 +82,43 @@ function scene(){
  <g mask="url(#outer)"><g mask="url(#lower)" shape-rendering="crispEdges">${art}</g></g>
  <ellipse cx="90" cy="49" rx="11" ry="1.5" fill="#ac92f8" opacity=".38"/></svg>${robot(agent)}</div>`;
 }
-let agent="",chat=0,view=location.hash==="#games"?"games":location.hash==="#card"?"card":"room",state,activeLevel,version=0,stamp='',timer,pending=false,loaded='';
-const drafts=Object.create(null), inputs=Object.create(null),selected=Object.create(null),titles={chat:"新对话",board:"公共留言板",tasks:"项目任务",card:"角色卡"};
+let agent="",chat=0,view=location.hash==="#games"?"games":location.hash==="#card"?"card":"room",state,version=0,stamp='',timer,pending=false;
+const inputs=Object.create(null),selected=Object.create(null),titles={chat:"新对话",board:"公共留言板",tasks:"项目任务",card:"角色卡"};
 let topic=0,blank=false,controlPending=false,roomSource=null;
 const isRoom=()=>view==='room';
 // Route by immutable IDs. Only presentation follows the currently saved card.
 const roleName=id=>state?.agents?.[id]?.name||id||'';
-const nameChip=id=>`<span class="roleName" title="${esc(roleName(id))}">${esc(roleName(id))}</span>`;
+// Number only ambiguous display names. Reserve real nicknames before assigning
+// a suffix, including nicknames such as “小满 · 1”. Never rewrite a saved card.
+function roleLabels(rows){
+ const labels=new Map(), counts=new Map(), positions=new Map(), reserved=new Set();
+ const enabled=rows.filter(m=>m.enabled!==false);
+ for(const {name} of enabled)counts.set(name,(counts.get(name)||0)+1);
+ for(const {id,name} of enabled){
+   if(counts.get(name)===1){labels.set(id,name);reserved.add(name)}
+ }
+ for(const {id,name} of [...enabled,...rows.filter(m=>m.enabled===false)]){
+   if(labels.has(id))continue;
+   let label=name,n=positions.get(name)||0;
+   if(counts.get(name)>1||reserved.has(name)){
+     do{
+       const suffix=' · '+(++n);
+       label=Array.from(name).slice(0,300-suffix.length).join('')+suffix;
+     }while(reserved.has(label)||counts.has(label));
+     positions.set(name,n);
+   }
+   reserved.add(label);
+   labels.set(id,label);
+ }
+ return labels;
+}
+function rosterLabels(agents){
+ return roleLabels(Object.entries(agents||{}).map(([id,m])=>({id,name:m.name||id,enabled:m.enabled})));
+}
+function displayName(id){
+ return rosterLabels(state?.agents).get(id)||roleName(id);
+}
+const nameChip=id=>`<span class="roleName" title="${esc(displayName(id))}">${esc(displayName(id))}</span>`;
 const decidingSpeaker=r=>r?.mode==='free'&&!r.scheduled;
 function mention(id){
  if(!isRoom()||!isRendered()||!roomMembers().includes(id))return;
@@ -96,18 +126,26 @@ function mention(id){
  const ids=roomMembers().slice().sort((a,b)=>b.length-a.length);
  const old=ids.find(k=>p.value.startsWith('@'+k+' '));
  p.value='@'+id+' '+(old?p.value.slice(old.length+2):p.value);
+ pinRoomDraft(p.value);
  p.focus();resize();
+}
+function pinRoomDraft(text){
+ if(isRoom()&&isRendered()&&!roomNow()&&state.multi&&typeof roomSetup!=='undefined')roomSetup.pinDraft(text);
 }
 const fieldKey=()=>JSON.stringify(isRoom()?['room',blank?'new':topic]:[view,agent,chat]);
 const runningFor=id=>Object.hasOwn(state.running,id)?state.running[id]:undefined;
 const roomNow=()=>blank?null:state.room;
 let pair=[];
 function roomOptions(){
- const enabled=Object.keys(state.agents).filter(k=>state.agents[k].enabled);
+ const enabled=Object.keys(state.agents).filter(k=>canChat(state.agents[k]));
  return state.pairing?enabled:enabled.slice(0,2);
 }
 function roomMembers(){
  if(roomNow())return roomNow().members||roomOptions().slice(0,2);
+ if(state.multi&&typeof roomSetup!=='undefined'){
+   const pinned=roomSetup.roster();
+   if(pinned)return pinned;
+ }
  const available=roomOptions();
  const chosen=[...new Set(pair.filter(k=>available.includes(k)))];
  const seats=state.multi?Math.max(2,Math.min(6,chosen.length)):2;
@@ -117,10 +155,10 @@ function roomPair(){
  const names=roomMembers();
  const available=roomOptions();
  if(names.length!==2)return '请先启用两位成员';
- if(available.length===2)return names.map(k=>esc(roleName(k))).join(' <span>×</span> ');
+ if(available.length===2)return names.map(k=>esc(displayName(k))).join(' <span>×</span> ');
  return names.map((id,i)=>`<label class="partner"><select data-partner="${i}" aria-label="${i?'第二位群聊成员':'首位群聊成员'}">
-    ${available.map(k=>`<option value="${esc(k)}" ${k===id?'selected':''}>${esc(roleName(k))} · ${esc(k)}</option>`).join('')}
-   </select>${esc(roleName(id))}${icon('down',17)}</label>`).join(' <span>×</span> ');
+    ${available.map(k=>`<option value="${esc(k)}" ${k===id?'selected':''}>${esc(displayName(k))}</option>`).join('')}
+   </select>${esc(displayName(id))}${icon('down',17)}</label>`).join(' <span>×</span> ');
 }
 document.addEventListener('change',e=>{
  const pos=e.target.dataset?.partner;
@@ -138,10 +176,9 @@ function showMentions(){
  $$('.mention').forEach((b,i)=>{
    b.hidden=!members[i]||members.length>2;
    b.dataset.at=members[i]||'';
-   const id=members[i], name=roleName(id);
-   const ambiguous=id&&members.some(k=>k!==id&&roleName(k)===name);
-   b.textContent='@'+(ambiguous?id:name);
-   b.title=id?name+' · '+id:'';
+   const id=members[i];
+   b.textContent='@'+(id?displayName(id):'');
+   b.title=id?displayName(id):'';
  });
 }
 let take=80,unlimited=false;
@@ -181,7 +218,7 @@ function drawPreview(){
  if(!row){
    const follow=stream.scrollHeight-stream.scrollTop-stream.clientHeight<95;
    stream.querySelector('.empty, .pending')?.remove();
-   stream.insertAdjacentHTML('beforeend',`<article class="message" id="partial">${avatar(preview.author)}<div><div class="meta"><strong>${esc(roleName(preview.author))}</strong><time>正在输入</time></div><div class="bubble"></div></div></article>`);
+   stream.insertAdjacentHTML('beforeend',`<article class="message" id="partial">${avatar(preview.author)}<div><div class="meta"><strong>${esc(displayName(preview.author))}</strong><time>正在输入</time></div><div class="bubble"></div></div></article>`);
    row=$('#partial');
    if(follow)stream.scrollTop=stream.scrollHeight;
  }
@@ -247,13 +284,14 @@ function roomUI(){
  t.className=active?'talking':paused?'paused':'';
  const round=r?Math.max(1,Math.ceil((r.count+(active?1:0))/seats)):0;
  const progress=r?.budget?'第 '+round+'/'+Math.ceil(r.budget/seats)+' 轮':'∞ 第 '+round+' 轮';
- const reason=r?.reason?.replace(/^\S+(?= · )/,id=>roleName(id));
+ const reason=r?.reason?.replace(/^[\s\S]+(?= · )/,id=>displayName(id));
  const replying=active&&!r.reason;
  const speaker=decidingSpeaker(r)?'成员正在判断是否接话':
-   r?.mode==='blind'&&!r.count?'正在独立提案':roleName(r?.speaker)+' 正在回复';
+   r?.mode==='blind'&&!r.count?'正在独立提案':displayName(r?.speaker)+' 正在回复';
  const status=replying?speaker:reason;
+ const stale=!r&&state.multi&&typeof roomSetup!=='undefined'&&!roomSetup.valid();
  t.textContent=broken?'名单异常，无法继续':archived?'历史话题':occupied?'另一个话题尚未结束':
-   !r?(n<2?'请先启用至少两位成员':free?'无人接话时自动停下':'全员聊完可提前结束'):status+' · '+progress;
+   stale?'请重新确认成员名单':!r?(n<2?'请先启用至少两位成员':free?'无人接话时自动停下':'全员聊完可提前结束'):status+' · '+progress;
  t.title=t.textContent;
  $('#roundsBox').hidden=locked||archived||!!broken;
  $('#roomControls').classList.toggle('running',locked);
@@ -268,7 +306,7 @@ function roomUI(){
  $('#prompt').placeholder=paused?'留言后点击继续…':active?(free?'随时插话，@ 达标者优先…':'随时加入讨论，或 @ 指定下一位…'):r?'继续这个话题…':'输入话题，开始群聊…';
  $('#prompt').disabled=false;
  $('#prompt').maxLength=2000;
- $('#send').disabled=pending||controlPending||!!occupied||n<2||n>6;
+ $('#send').disabled=pending||controlPending||!!occupied||stale||n<2||n>6;
  $('#export').hidden=!r;
  const continuous=locked?r.budget===0:unlimited;
  $('#privacy').classList.toggle('warn',continuous);
@@ -318,6 +356,7 @@ async function roomAction(action,text=''){
    closePreview();
    if(choosing&&unlimited)setLimit(false);
    if(action==='send'||action==='auto'){
+      if(!id&&state.multi&&typeof roomSetup!=='undefined')roomSetup.pinDraft('');
       inputs[fieldKey()]='';blank=false;topic=answer.topic;p.value='';stamp='';
    }
  }catch(err){notify(err.message)}
@@ -331,52 +370,15 @@ async function api(path,data){
  const response=await fetch('/api/'+path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{});
  const result=await response.json();
  if(!response.ok)throw Object.assign(Error(result.error||"服务暂时不可用"),{status:response.status});
+ const marker=response.headers?.get?.('X-AB6-View');
+ if(marker&&result)Object.defineProperty(result,'ab6Version',{value:marker});
  return result;
 }
-const providerLabel=member=>member.provider==='openai'?'OpenAI 兼容接口':member.providerLabel||(member.provider?'其他接口':'未配置接口');
-const directAPI=()=>!Object.hasOwn(state.agents[agent],'effort');
-const defaults=()=>state.agents[agent].defaults||state.agents[agent];
-const values=()=>({model:$('#model').value.trim(),steps:+$('#steps').value,timeout:+$('#timeout').value,...(directAPI()?{}:{effort:activeLevel}),task_tools:$$('.checks input:checked').map(x=>x.value)});
-function updateFields(){
- const {blockedLevels,variants}=state.agents[agent],model=$('#model').value.trim();
- const blocked=blockedLevels&&Object.hasOwn(blockedLevels,model)?blockedLevels[model]:[];
- const levels=variants&&Object.hasOwn(variants,model)?variants[model]:undefined;
- const compatible=directAPI();
- if($('#effortLabel'))$('#effortLabel').hidden=compatible;
- $('#effort').hidden=compatible||levels?.length===0;
- $('#autoEffort').hidden=compatible||levels?.length!==0;
- for(const b of $$('[data-level]')){
-   b.hidden=!(levels||['low','medium','high']).includes(b.dataset.level);
-   b.disabled=b.hidden||blocked.includes(b.dataset.level);
-   b.title=b.disabled?'当前模型不支持此档位':'';
- }
- if(levels&&!levels.includes(activeLevel))activeLevel=levels.includes('high')?'high':levels.at(-1)||'auto';
- if(blocked.includes(activeLevel))activeLevel=(levels||['high','medium','low']).find(level=>!blocked.includes(level))||'auto';
- const v=values();
-
- $('#steps').style.setProperty('--pos',(v.steps-1)/31*100+'%');
- $('#stepNum').textContent=v.steps;
- $$('[data-level]').forEach(b=>{b.classList.toggle('on',b.dataset.level===activeLevel);b.setAttribute('aria-pressed',b.dataset.level===activeLevel)});
- const dirty=Object.keys(v).some(k=>JSON.stringify(v[k])!==JSON.stringify(state.agents[agent][k]));
- if(dirty)drafts[agent]=v;else delete drafts[agent];
- $('#discard').hidden=!dirty;
- $('#save').classList.toggle('dirty',dirty);
-}
-function loadSettings(v){
- loaded=agent;
- for(const k of ['model','timeout','steps'])$('#'+k).value=v[k];
- const variants=state.agents[agent].variants,go=$('#goModel');
- go.hidden=!variants;
- $('#modelLabel').htmlFor=variants?'goModel':'model';
- $('#model').hidden=$('#model').disabled=!!variants;
- if(variants){
-   go.innerHTML=Object.keys(variants).map(k=>`<option value="${esc(k)}">${esc(k)}</option>`).join('');
-   go.value=v.model;
- }
- activeLevel=v.effort;
- $$('.checks input').forEach(x=>x.checked=v.task_tools.includes(x.value));
- $('#model').required=state.agents[agent].enabled;
- updateFields();
+const canChat=member=>member.enabled&&member.available!==false;
+function roleSettings(mode,trigger){
+ if(!isRendered())return;
+ if(typeof modelAccess==='undefined'){notify('请重启工作台以载入新设置');return}
+ modelAccess.open(agent,mode,trigger);
 }
 function chatList(){
  const find=$('#filter').value.trim().toLowerCase();
@@ -389,8 +391,8 @@ const when=ts=>new Date(ts.replace(' ','T')+'Z').toLocaleString('zh-CN',{month:'
 function welcome(enabled){
  const tips=[['spark','介绍一下自己'],['task','查看待办任务'],['history','回顾上次进度']];
  return `<div class="hero">${scene()}<h1>你好，我是 <em>${esc(roleName(agent))}</em></h1>
- <p>${enabled?'今天想一起做点什么？':'暂未接入，可以先为我设置参数。'}</p>
- <div class="suggestions">${enabled?tips.map(([i,t])=>`<button data-tip="${t}">${icon(i,16)}${t}</button>`).join(''):'<button data-setup>设置参数</button>'}</div></div>`;
+ <p>${enabled?'今天想一起做点什么？':'暂时不可用，仍可查看角色资料和历史消息。'}</p>
+ <div class="suggestions">${enabled?tips.map(([i,t])=>`<button data-tip="${t}">${icon(i,16)}${t}</button>`).join(''):'<button data-setup>角色设置</button>'}</div></div>`;
 }
 const operationNames={create:'创建任务',claim:'认领任务',resolve:'更新任务',post:'发布留言',ack:'确认已读',
  checkpoint:'保存工作断点',remember:'保存记忆',write_card:'更新角色卡',forget:'删除记忆',finish:'保存工作断点'};
@@ -402,19 +404,20 @@ function receipt(m){
  const details=ops.map(op=>`<li>第 ${esc(op.step)} 步 · ${esc(operationNames[op.name]||op.name)} #${esc(op.object_id)}${op.rev?' · 版本 '+esc(op.rev):''}${op.post_id?' · 留言 #'+esc(op.post_id):''}</li>`).join('');
  return `<details><summary>${esc(label)} · 已执行 ${ops.length} 项操作</summary>
   ${details?'<ol>'+details+'</ol>':''}<div>提问 #${esc(m.id)} · 第 ${esc(t.attempt||1)} 次尝试</div><div>请求编号 <code>${esc(t.id)}</code></div></details>`+
-  (retry?`<button type="button" data-resume="${m.id}">继续本轮</button>`:'');
+  (retry?`<button type="button" data-resume="${m.id}">继续本轮</button>`:'')+
+  (globalThis.window?.AgentBoardAwayHost?.message(m)||'');
 }
 function messageHTML(m){
  const mine=m.role==='user',error=m.role==='error',author=m.author||agent;
  const first=mine&&isRoom()&&m.id&&roomNow()?.interview?.question_line===m.id;
- const label=first?'我 · 房主首问':mine?'我':error?'中断记录':roleName(author);
+ const label=first?'我 · 房主首问':mine?'我':error?'中断记录':displayName(author);
  const privateMessage=view==='chat'&&m.id;
  const bookmark=view==='room'&&state.multi&&typeof bondsUI!=='undefined'?bondsUI.marker(m):'';
  const info=privateMessage&&mine&&m.turn?`<div class="receipt" data-receipt="${m.id}">${receipt(m)}</div>`:'';
  const link=privateMessage&&m.reply_to?` · 回复提问 #${esc(m.reply_to)}`:privateMessage&&mine?` · #${esc(m.id)}`:'';
  const address=privateMessage?' data-message="'+m.id+'" tabindex="-1"':
    roomSource&&m.id===roomSource.line?' data-line="'+m.id+'" tabindex="-1"':'';
- return `<article class="message ${mine?'me':error?'error':''}"${address}>${mine?'':avatar(author)}<div><div class="meta"><strong>${esc(label)}</strong>${link}${m.target?' → '+esc(roleName(m.target)):''}${m.task?' · #'+m.task:''} <time>${when(m.ts)}</time>${bookmark}</div><div class="bubble">${esc(m.body)}</div>${info}</div></article>`;
+ return `<article class="message ${mine?'me':error?'error':''}"${address}>${mine?'':avatar(author)}<div><div class="meta"><strong>${esc(label)}</strong>${link}${m.target?' → '+esc(displayName(m.target)):''}${m.task?' · #'+m.task:''} <time>${when(m.ts)}</time>${bookmark}</div><div class="bubble">${esc(m.body)}</div>${info}${isRoom()&&mine?globalThis.window?.AgentBoardAwayHost?.message(m)||'':''}</div></article>`;
 }
 function content(){
  const {items}=state;
@@ -422,9 +425,9 @@ function content(){
  if(isRoom()&&!roomNow())return roomIntro();
  if(isRoom()&&!items.length)return empty('group',roomNow().status==='active'?
    decidingSpeaker(roomNow())?'成员正在判断是否接话…':roomNow().mode==='blind'?'成员正在独立提案…':
-     esc(roleName(roomNow().speaker))+' 正在开启讨论…':'暂无发言');
- if(view==='chat'&&!items.length)return welcome(state.agents[agent].enabled);
- if(view==='tasks')return items.map(t=>`<div class="record"><div class="meta">#${t.id} · ${({open:'待认领',doing:'进行中',done:'已完成'})[t.status]} ${esc(roleName(t.owner))}</div><b>${esc(t.goal)}</b>${esc(t.result)}</div>`).join('')||empty('task','还没有任务，可以在对话中请成员创建任务');
+     esc(displayName(roomNow().speaker))+' 正在开启讨论…':'暂无发言');
+ if(view==='chat'&&!items.length)return welcome(canChat(state.agents[agent]));
+ if(view==='tasks')return items.map(t=>`<div class="record"><div class="meta">#${t.id} · ${({open:'待认领',doing:'进行中',done:'已完成'})[t.status]} ${esc(displayName(t.owner))}</div><b>${esc(t.goal)}</b>${esc(t.result)}</div>`).join('')||empty('task','还没有任务，可以在对话中请成员创建任务');
  if(view==='board'&&!items.length)return empty('board','暂无公开留言，成员发布的消息和任务动态会显示在这里');
  return items.map(messageHTML).join('');
 }
@@ -432,7 +435,7 @@ const failedSends=new Map();
 let olderRequest=null;
 function chatControls(){
  const retry=failedSends.get(fieldKey())?.text===$('#prompt').value.trim();
- const blocked=pending||!state.agents[agent].enabled||!!runningFor(agent);
+ const blocked=pending||!canChat(state.agents[agent])||!!runningFor(agent);
  $('#send').disabled=blocked;
  $('#send').title=retry?'重试发送':'发送消息';
  $('#send').setAttribute?.('aria-label',$('#send').title);
@@ -508,19 +511,19 @@ function renderMessages(stream,delta){
    if(delta.items.length){
      $('#chatAnnouncements').insertAdjacentHTML('beforebegin',delta.items.map(messageHTML).join(''));
      $('#chatAnnouncements').textContent=delta.items.map(m=>
-       (m.role==='user'?'我':m.role==='error'?'中断记录':roleName(agent))+'，'+m.body).join('\n');
+       (m.role==='user'?'我':m.role==='error'?'中断记录':displayName(agent))+'，'+m.body).join('\n');
    }
    if(delta.profileChanged){
      for(const el of $$('#stream [data-message]:not(.me)')){
        el.querySelector('.avatar').outerHTML=avatar(agent);
-       if(!el.classList.contains('error'))el.querySelector('strong').textContent=roleName(agent);
+       if(!el.classList.contains('error'))el.querySelector('strong').textContent=displayName(agent);
      }
    }
  }
  const running=runningFor(agent);
  stream.querySelector?.('.pending')?.remove();
  if(running?.chat===chat&&!$('#partial'))
-   stream.insertAdjacentHTML('beforeend',`<div class="pending">${esc(roleName(agent))} 正在回复… 第 ${running.step||1} 次调用</div>`);
+   stream.insertAdjacentHTML('beforeend',`<div class="pending">${esc(displayName(agent))} 正在思考…</div>`);
  chatControls();
 }
 function render(delta){
@@ -530,20 +533,19 @@ function render(delta){
  $('#gameView').hidden=!gaming;
  if(view==='afterparty'){closePreview();afterpartyHost.sync(state);return}
  if(gaming){closePreview();renderGames();return}
- const running=runningFor(agent),enabled=state.agents[agent].enabled;
+ const running=runningFor(agent),enabled=canChat(state.agents[agent]);
  const many=Object.keys(state.agents).length>3;
  $('#agents').classList.toggle('roster',many);
  $('#agents').innerHTML=Object.entries(state.agents).map(([k,a])=>{
-   const status=(runningFor(k)||(state.latest?.status==='active'&&!decidingSpeaker(state.latest)&&state.latest.speaker===k))?'回复中':a.enabled?'已启用':'未接入';
-   return `<button class="agent ${k===agent?'on':''}" data-agent="${esc(k)}" aria-pressed="${k===agent}" title="${esc(roleName(k)+' · '+k+' · '+status)}">${avatar(k)}
-    <div><strong>${nameChip(k)}</strong><small><b class="led ${a.enabled?'yes':''}"></b>${many&&status==='已启用'?esc(k):status}</small></div>
+   const status=(runningFor(k)||(state.latest?.status==='active'&&!decidingSpeaker(state.latest)&&state.latest.speaker===k))?'回复中':canChat(a)?'在线':a.enabled?'待配置':'已停用';
+   return `<button class="agent ${k===agent?'on':''}" data-agent="${esc(k)}" aria-pressed="${k===agent}" title="${esc(displayName(k)+' · '+status)}">${avatar(k)}
+    <div><strong>${nameChip(k)}</strong><small><b class="led ${canChat(a)?'yes':''}"></b>${status}</small></div>
     ${!many&&k===agent?'<i>'+icon('check',17)+'</i>':''}</button>`;
  }).join('');
  $('#left .count').textContent=Object.keys(state.agents).length;
- $('#who').innerHTML=avatar(agent)+nameChip(agent)+'<small>'+(enabled?esc(providerLabel(state.agents[agent])):'未接入')+'</small>';
- if(loaded!==agent)loadSettings(drafts[agent]||state.agents[agent]);
+ $('#who').innerHTML=avatar(agent)+nameChip(agent)+'<small>'+(running?'正在思考':enabled?'在线':'暂时不可用')+'</small>';
  chatList();
- $('#heading').textContent=view==='chat'?state.chats.find(c=>c.id===chat)?.title||'新对话':titles[view]+(view==='card'?' · '+roleName(agent):'');
+ $('#heading').textContent=view==='chat'?state.chats.find(c=>c.id===chat)?.title||'新对话':titles[view]+(view==='card'?' · '+displayName(agent):'');
  $('#bottom').hidden=view!=='chat';
  $('#roomControls').hidden=!isRoom();
  if($('#roomRoster'))$('#roomRoster').hidden=true;
@@ -553,7 +555,7 @@ function render(delta){
  if($('#pick'))refreshRecipients($('#pick'));
  $('#export').hidden=view!=='card'&&!state.items.length;
  $('#recipient').innerHTML=robot(agent)+nameChip(agent)+icon('down',15);
- $('#prompt').placeholder=enabled?'给 '+roleName(agent)+' 发送消息…':roleName(agent)+' 尚未接入';
+ $('#prompt').placeholder=enabled?'给 '+displayName(agent)+' 发送消息…':displayName(agent)+' 暂时不可用';
  $('#prompt').disabled=!enabled;
  $('#send').disabled=!enabled||!!running||pending;
  $('#hint').textContent=running?'正在回复…':enabled?'Enter 发送，Shift + Enter 换行':'暂不可用';
@@ -595,7 +597,8 @@ function isRendered(){
 }
 function appendChat(data,after){
  const delta={items:data.items.filter(m=>m.id>after),patches:data.patches||[],
-   profileChanged:JSON.stringify(data.agents[agent])!==JSON.stringify(state.agents[agent])};
+   profileChanged:JSON.stringify(data.agents[agent])!==JSON.stringify(state.agents[agent])||
+      rosterLabels(data.agents).get(agent)!==displayName(agent)};
  if(data.more_after&&!delta.items.length&&data.version===state.version)
    throw Error('会话更新失败，请重新选择对话');
  let items=state.items;
@@ -611,7 +614,7 @@ function appendChat(data,after){
 async function refresh(force=false,sourcePage=null){
  if(!force&&refreshing)return;
  const v=++version;
- let catchUp=false;
+ let catchUp=false,observe,received;
  refreshing=true;
  try{
    if(!isRendered())$('#export').hidden=true;
@@ -622,7 +625,9 @@ async function refresh(force=false,sourcePage=null){
      query.version=state.version;
      if(state.items.length)query.after=state.items.at(-1).id;
    }
+   if(!sourcePage)observe=globalThis.window?.AgentBoardAB6?.observe?.(query);
    const result=sourcePage||await api('state?'+new URLSearchParams(query));
+   received=result;
    if(v!==version)return;
    if(!agent){
      const initial=result.agent??Object.keys(result.agents).find(k=>result.agents[k].enabled);
@@ -638,10 +643,7 @@ async function refresh(force=false,sourcePage=null){
      if(result.same){
        if(!query.version||query.version!==result.version||result.agent!==agent||result.chat!==chat)
          throw Error('会话版本不匹配');
-       if(force){
-         if(loaded!==agent)loadSettings(drafts[agent]||state.agents[agent]);
-         chatControls();
-       }
+       if(force)chatControls();
        return;
      }
      checkChat(result,query);
@@ -665,7 +667,6 @@ async function refresh(force=false,sourcePage=null){
      return;
    }
    if(force||key!==stamp){
-    if(state&&!drafts[agent]&&JSON.stringify(state.agents[agent])!==JSON.stringify(result.agents[agent]))loaded='';
     state=result;render(delta);stamp=key;
     rendered={state,view,agent,chat,topic,blank};
     catchUp=view==='chat'&&result.more_after;
@@ -678,6 +679,8 @@ async function refresh(force=false,sourcePage=null){
  }finally{
    if(v===version){
      refreshing=false;
+     observe?.(received?.ab6Version,received?.agents,!received);
+     if(received)globalThis.window?.AgentBoardAwayHost?.sync();
      if(catchUp&&!pending)refresh();
    }
  }
@@ -700,7 +703,7 @@ function select(a,c,v,source=null,sourcePage=null){
    $('#send').disabled=true;
    if(agent!==a||view!==v)$('#chats').replaceChildren();
  }
- if(agent!==a){$('#filter').value='';$('#filter').hidden=true;loaded=''}
+ if(agent!==a){$('#filter').value='';$('#filter').hidden=true}
  if(view==='games'&&v!=='games'){gameUI.god=false;gameEl.replaceChildren();tableInsights.sync()}
  if(view==='afterparty'&&v!=='afterparty')afterpartyHost.close();
  closePreview();agent=a;chat=c;view=v;selected[agent]=chat;
@@ -736,9 +739,9 @@ document.addEventListener('click',e=>{
  if(d.at)mention(d.at);
  if(d.chat!==undefined)select(agent,+d.chat,'chat');
  if(d.view)select(agent,chat,d.view);
- if(d.level){activeLevel=d.level;updateFields()}
- if(d.tip){$('#prompt').value=d.tip;resize();$('#prompt').focus()}
- if(d.setup!==undefined){panel('right');$('#model').focus()}
+ if(d.access)roleSettings(d.access,b);
+ if(d.tip){$('#prompt').value=d.tip;pinRoomDraft(d.tip);resize();$('#prompt').focus()}
+ if(d.setup!==undefined)roleSettings('binding',b);
 });
 $('#shade').onclick=closePanels;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closePanels();$('#pick')?.remove()}});
@@ -751,7 +754,7 @@ $('#find').onclick=()=>{const el=$('#filter');el.hidden=!el.hidden;el.value='';i
 $('#filter').oninput=chatList;
 function recipientList(){
  const ids=Object.keys(state.agents);
- return ids.map(k=>`<button type="button" data-agent="${esc(k)}" aria-pressed="${agent===k}">${robot(k)}${nameChip(k)}${ids.length>3?'<small>'+esc(k)+'</small>':''}${agent===k?icon('check',15):''}</button>`).join('');
+ return ids.map(k=>`<button type="button" data-agent="${esc(k)}" aria-pressed="${agent===k}">${robot(k)}${nameChip(k)}${agent===k?icon('check',15):''}</button>`).join('');
 }
 function refreshRecipients(pick){
  const focused=pick.contains(document.activeElement)?document.activeElement.dataset.agent:null;
@@ -780,13 +783,14 @@ $('#recipient').onclick=()=>{
 };
 document.addEventListener('click',e=>{if($('#pick')&&!e.target.closest('#recipient'))closeRecipients()});
 $('#prompt').oninput=()=>{
+ pinRoomDraft($('#prompt').value);
  resize();
  if(view==='chat'&&isRendered()&&failedSends.has(fieldKey()))chatControls();
 };
 $('#prompt').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();$('#compose').requestSubmit()}};
 $('#compose').onsubmit=async e=>{
  e.preventDefault();const p=$('#prompt'),text=p.value.trim();
- if(!state||!isRendered()||loaded!==agent||pending||!text||$('#send').disabled){p.focus();return}
+ if(!state||!isRendered()||pending||!text||$('#send').disabled){p.focus();return}
  if(isRoom()){p.readOnly=true;try{await roomAction('send',text)}finally{p.readOnly=false}return}
  await sendChat();
 };
@@ -794,8 +798,7 @@ function newRequestId(){
  return Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
 }
 async function sendChat({resume=0,fresh=false}={}){
- if(view!=='chat'||!isRendered()||loaded!==agent||pending||$('#send').disabled)return;
- if(drafts[agent]){notify('当前成员有未保存的设置，请先保存或撤销更改');panel('right');return}
+ if(view!=='chat'||!isRendered()||pending||$('#send').disabled)return;
  const p=$('#prompt'),key=fieldKey(),failed=failedSends.get(key);
  const message=resume&&state.items.find(m=>m.id===resume&&m.chat===chat&&m.role==='user');
  if(resume&&!canResume(message?.turn))return;
@@ -824,21 +827,6 @@ async function sendChat({resume=0,fresh=false}={}){
    }
  }
 }
-$('#goModel').oninput=()=>{$('#model').value=$('#goModel').value};
-$('#settings').oninput=updateFields;
-$('#discard').onclick=()=>{loadSettings(state.agents[agent]);notify('已恢复到上次保存的设置')};
-$('#reset').onclick=()=>{if(state){loadSettings(defaults());notify('已填入默认值，保存后生效')}};
-$('#settings').onsubmit=async e=>{
- e.preventDefault();if(!state||loaded!==agent)return;
- const a=agent,v=values();
- $('#save').disabled=true;
- try{
-  await api('settings',{agent:a,values:v});
-  delete drafts[a];if(a===agent)loaded='';
-  notify(roleName(a)+' 的设置已保存');await refresh(true);
- }catch(err){notify(err.message)}
- finally{$('#save').disabled=false}
-};
 $('#export').onclick=async()=>{
  if(!isRendered()||$('#export').hidden||view==='games')return;
  // Capture both the data and its owner before requesting any earlier messages.

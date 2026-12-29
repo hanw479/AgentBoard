@@ -84,17 +84,28 @@ def validated(raw, spec):
     return result
 
 
+def _campaign_eligible(member, profile):
+    if profile.get("provider") == "openai":
+        return openai_model.eligible(profile, scene="structured")
+    if not local or "model_ref" in profile and not profile.get("provider"):
+        return False
+    try:
+        return bool(local.campaign_eligible(member, profile))
+    except Exception:
+        # Local extension diagnostics never belong in a public roster or a saved table.
+        return False
+
+
 def agents(team):
     return [k for k, p in team.items() if isinstance(p, dict) and p.get("enabled", True) is True
-            and isinstance(p.get("model"), str) and p["model"].strip()
-            and (openai_model.eligible(p) or (local and local.campaign_eligible(k, p)))]
+            and isinstance(p.get("model"), str) and p["model"].strip() and _campaign_eligible(k, p)]
 
 
 def require_agent(team, name):
     # A saved profile may now point at another provider. Apply the same allowlist
     # as creation immediately before invoking either campaign adapter.
     if name not in agents(team):
-        raise trpg_model.ModelUnavailable("此模型已停用或未获准用于跑团")
+        raise trpg_model.ModelUnavailable("该成员暂时无法参加跑团，请检查角色设置")
 
 
 def member_name(team, agent):

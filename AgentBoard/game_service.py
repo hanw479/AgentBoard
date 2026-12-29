@@ -1,4 +1,5 @@
 """Local table manager: isolated model calls, snapshot persistence and cancellation."""
+from contextlib import nullcontext
 from copy import deepcopy
 from functools import partial
 import sqlite3
@@ -249,6 +250,7 @@ class Games:
         self.saved=None
         self._saved_header=(None,None)
         self.worker=None
+        self.stopping=False
         self.cancel=threading.Event()
         with ws.conn() as c:
             c.execute("""CREATE TABLE IF NOT EXISTS wolf_rooms(
@@ -336,13 +338,15 @@ class Games:
         if not member_context.current(c, profiles, prepared, members, **scope):
             raise StaleContext()
 
-    def commit(self,draft,*,prepared=None,suggestion=None):
+    def commit(self,draft,*,prepared=None,suggestion=None,resume=None):
         # Called under ws.lock. A failed commit must leave the previous turn available
         # for the player's original retry, including the last ballot and private notes.
         with self.ws.conn() as c:
             _begin(c)
             if prepared is not None:
                 self._recheck(c, prepared)
+            if resume is not None and hasattr(self.ws, "away"):
+                self.ws.away.resume_game(c, self.id, resume.get("allow_regular_calls"))
             saved=self.store(c,draft)
             if suggestion:
                 game_review.record(c, self.id, *suggestion)
@@ -353,15 +357,33 @@ class Games:
         if hasattr(self.ws,"online"):
             self.ws.online.signal()
 
-    def state(self,selected=0,god=False):
-        with self.ws.lock,self.ws.conn() as c:
+    def _selected(self, c, selected):
+        if not selected or selected == self.id:
+            return self.table
+        row = c.execute(f"SELECT {ROOM_COLUMNS} FROM wolf_rooms WHERE id=?", (selected,)).fetchone()
+        if not row:
+            raise ValueError("房间不存在")
+        return self._read(row)
+
+    def _counts(self, c, room_id, table, god):
+        # In a one-model room even a total of zero can identify that seat's role.
+        hidden = (room_id in self.damaged or room_id in self.unavailable or
+                  (god is not True and table and getattr(table, "game_type", "wolf") == "wolf"
+                   and table.status == "playing"))
+        # The length of a negotiation prompt can reveal the bidder's cash,
+        # and hence the hidden price. Keep operational counts available.
+        limited = god is not True and table is not None and table.status == "playing"
+        return dict(rows=[],hidden=True) if hidden else self.usage.summary(c,room_id,limited=limited)
+
+    def statistics(self, selected, god):
+        with self.ws.lock, self.ws.conn() as c:
+            table = self._selected(c, selected)
+            return dict(room=selected, usage=self._counts(c, selected, table, god))
+
+    def state(self, selected=0, god=False, *, include_usage=True):
+        with self.ws.lock, self.ws.conn() as c:
             rooms=[room_header(row) for row in c.execute(f"SELECT {ROOM_HEADER} FROM wolf_rooms ORDER BY id DESC")]
-            table=self.table
-            if selected and selected!=self.id:
-                row=c.execute(f"SELECT {ROOM_COLUMNS} FROM wolf_rooms WHERE id=?",(selected,)).fetchone()
-                if not row:
-                    raise ValueError("房间不存在")
-                table=self._read(row)
+            table = self._selected(c, selected)
             for room in rooms:
                 if room["id"] in self.damaged:
                     room.update(status="damaged",result="")
@@ -373,16 +395,10 @@ class Games:
                     # entire archive just to populate the lobby.
                     room["read_only"] = True
             room_id=selected or self.id
-            # In a one-model room even a total of zero can identify that seat's role.
-            hidden = (room_id in self.damaged or room_id in self.unavailable or
-                      (god is not True and table and getattr(table, "game_type", "wolf") == "wolf"
-                       and table.status == "playing"))
-            # The length of a negotiation prompt can reveal the bidder's cash,
-            # and hence the hidden price. Keep operational counts available.
-            limited = god is not True and table is not None and table.status == "playing"
-            usage = dict(rows=[],hidden=True) if hidden else self.usage.summary(c,room_id,limited=limited)
-            state=dict(rooms=rooms,current=self.id,room=room_id,game=projected_table(table.view(god)) if table else None,
-                       usage=usage, reviews=[])
+            state = dict(rooms=rooms, current=self.id, room=room_id, reviews=[],
+                         game=projected_table(table.view(god)) if table else None)
+            if include_usage:
+                state["usage"] = self._counts(c, room_id, table, god)
             if table and table.status=="ended":
                 try:
                     state["reviews"]=game_review.pending(c, room_id, table, self.ws.config())
@@ -399,13 +415,17 @@ class Games:
                     state["game"]["error"]=str(exc)
                 except (OSError, ValueError):
                     state["game"]["error"]="请恢复原成员档案和本机扩展后继续，存档已保留。"
+            if (table and table.paused and table.status != "ended" and room_id == self.id
+                    and hasattr(self.ws, "away") and self.ws.away.capped(c, room_id)):
+                state["away_capped"] = True
+                state["game"]["error"] = "本次游戏调用上限已用完。继续游戏需要另行确认费用。"
             if room_id in self.damaged:
                 state["archive_error"]=self.damaged[room_id]
             elif room_id in self.unavailable:
                 state["archive_error"]=self.unavailable[room_id]
             return state
 
-    def _new(self, data):
+    def _new(self, data, *, opening=None):
         allowed = {"action", "agent", "room", "rev", "seats", "game_type", "host_name", "win", "sheriff",
                    "no_repeat", "random_leader", "current", "request_id", "invite", "social"}
         if set(data) - allowed:
@@ -425,6 +445,20 @@ class Games:
             raise ValueError("请确认本局的记忆设置")
         with self.ws.conn() as c:
             _begin(c)
+            if opening is not None:
+                data, previous = self.ws.away.preflight(c, *opening)
+                if previous is not None:
+                    return {"room": previous}
+            elif ("invite" in data and hasattr(self.ws, "away")
+                  and c.execute("SELECT 1 FROM away_tickets WHERE invite=?", (data["invite"]["id"],)).fetchone()):
+                # A replay of a prior, committed room is safe. Opening a claimed
+                # ticket through a legacy prefill would skip the independent votes.
+                previous = host.replay_game(c, data)
+                if previous is not None:
+                    return previous
+                raise ValueError("这份邀约已交给角色，请在组局卡中查看。")
+            elif str(data.get("request_id", "")).startswith("away:"):
+                raise ValueError("请从组局卡确认。")
             # Retried invitations must resolve before the active-room check,
             # even after the game has ended or another tab opened a later one.
             if host is not None:
@@ -465,6 +499,8 @@ class Games:
             new_id = require_one(inserted).lastrowid
             if host is not None:
                 host.record_game(c, data, seats, new_id)
+            if opening is not None:
+                self.ws.away.opened(c, opening[0], new_id)
         self.id, self.table = new_id, t
         self._remember_save(t, raw.encode("utf8"))
         if hasattr(self.ws,"online"):
@@ -472,7 +508,7 @@ class Games:
         self.start()
         return {"room":new_id}
 
-    def change(self,data,*,peer=None):
+    def change(self,data,*,peer=None,opening=None):
         with self.ws.lock:
             action=data.get("action")
             t=self.table
@@ -481,7 +517,7 @@ class Games:
             if any(retired_field(key) for key in data):
                 raise ValueError("桌游已经改用工作台角色卡，请刷新后重试")
             if action=="new":
-                return self._new(data)
+                return self._new(data) if opening is None else self._new(data, opening=opening)
             if action=="confirm_review":
                 with self.ws.conn() as c:
                     _begin(c)
@@ -528,7 +564,10 @@ class Games:
             else:
                 raise ValueError("当前状态不支持此操作")
             try:
-                self.commit(t)
+                if action == "resume":
+                    self.commit(t, resume=data)
+                else:
+                    self.commit(t)
             except ArchiveConflict as exc:
                 # Even a queued or in-flight worker must stop using this snapshot.
                 self.cancel.set()
@@ -559,7 +598,17 @@ class Games:
         if hasattr(self.ws,"online"):
             self.ws.online.signal()
 
+    def shutdown(self):
+        with self.ws.lock:
+            self.stopping = True
+            self.cancel.set()
+            worker = self.worker
+        if worker and worker is not threading.current_thread():
+            worker.join(130)
+
     def start(self):
+        if self.stopping:
+            return
         t=self.table
         if not t or self.worker or t.paused or not t.queue or not t.player(t.queue[0][1])["agent"]:
             return
@@ -580,7 +629,7 @@ class Games:
                 with self.ws.lock:
                     t=self.table
                     rev=t.rev
-                    if t.paused or not t.queue:
+                    if self.stopping or t.paused or not t.queue:
                         return
                     i=t.queue[0][1]
                     a=t.player(i)["agent"]
@@ -607,12 +656,22 @@ class Games:
                         draft.act(i, "review")
                         self.commit(draft)
                         continue
+                    guarded = self.ws.away.reserve_game(self.id, t) if hasattr(self.ws, "away") else None
+                    if guarded is False:
+                        self._pause_local("本次游戏调用上限已用完。继续游戏需要另行确认费用。")
+                        return
                     self.cancel=cancel=game_usage.Attempt(self.id,team[a],payload["action"]["op"],retry)
                 try:
                     failure=None
                     try:
                         cancel.verify = partial(self._verify_dispatch, t, rev, cancel, i, a, prepared)
-                        args=play(team,a,payload,cancel)
+                        # The game has its own cap, but shares the automatic
+                        # inference slot with invitations and afterparty jobs.
+                        gate = self.ws.away.inference_slot(timeout=120) if guarded else nullcontext()
+                        with gate:
+                            if guarded:
+                                cancel.verify()
+                            args=play(team,a,payload,cancel)
                     except (ValueError, RuntimeError, OSError, KeyError) as exc:
                         failure=exc
                     finally:
@@ -646,11 +705,11 @@ class Games:
                                 self._recheck(c, prepared)
                             retried=(t,rev)
                             continue
-                        reason="返回的行动不符合规则" if isinstance(failure,ValueError) else "调用失败，请检查登录、模型设置和网络"
+                        reason="返回的行动不符合规则" if isinstance(failure,ValueError) else "暂时不可用，请检查角色设置"
                         if "超过" in str(failure):
                             reason="响应超时，请检查网络和超时设置"
                         draft=deepcopy(t)
-                        draft.error=f"玩家模型{reason}。点击继续重试。"
+                        draft.error=f"这位玩家{reason}。点击继续重试。"
                         draft.paused=True
                         draft.rev+=1
                         self.commit(draft, prepared=prepared)

@@ -5,16 +5,30 @@ const usagePanel=(()=>{
     plan:'狼队密谈',kill:'选刀',check:'查验',brew:'用药',award:'赛后评选',run:'竞选',campaign:'竞选发言',
     elect:'选举',talk:'发言',vote:'投票',last:'遗言',duel:'平票发言',revote:'复投',shoot:'开枪',transfer:'移交警徽',
     contribute:'秘密贡献'});
- let room=0;
+ let room=0,revision=0;
  const number=n=>Number.isFinite(n)?n.toLocaleString('zh-CN'):'—';
  const seconds=ms=>ms>=1000?(ms/1000).toFixed(1)+' 秒':number(ms)+' 毫秒';
  const counter=(label,n)=>`<div><span>${label}</span><b>${n}</b></div>`;
  const tally=s=>`${number(s.succeeded)} / ${number(s.failed)} / ${number(s.cancelled)}`;
  const close=()=>{room=0;body.innerHTML='';if(dlg.open)dlg.close()};
- function sync(){
+ async function sync(){
     if(!dlg.open)return;
-    const table=state?.table,g=table?.game,usage=table?.usage;
-    if(gameUI.page!=='room'||table?.room!==room||!usage||!g){close();return}
+    const table=state?.table,g=table?.game,ticket=++revision,god=!!gameUI.god;
+    if(gameUI.page!=='room'||table?.room!==room||!g){close();return}
+    let usage=table.usage; // An older host still supplies an inline summary.
+    if(!usage){
+       const current=()=>dlg.open&&ticket===revision&&state?.table?.room===room&&!!gameUI.god===god;
+       if(!body.innerHTML||!god&&g.status==='playing')body.textContent='正在读取用量…';
+       try{
+          const result=await api('game-usage',{room,god});
+          if(!current())return;
+          if(result.room!==room||!result.usage)throw Error('stale');
+          usage=result.usage;
+       }catch{
+          if(current())body.textContent='暂时无法读取用量，请关闭后重新打开。';
+          return;
+       }
+    }
     const t=usage.total;
     const hidden=usage.hidden||(!gameUI.god&&(g.game_type||'wolf')==='wolf'&&g.status==='playing');
     $('#usageTitle').textContent=`本局模型用量 · #${room}`;
@@ -39,7 +53,7 @@ const usagePanel=(()=>{
     ${usage.rows.length?
        `<h3>按模型与行动</h3><div class="usageRows" tabindex="0" role="region" aria-label="用量明细，可横向滚动">
        <table><thead><tr><th>模型 · 行动</th><th>成功 / 失败 / 取消</th><th>重试</th><th>耗时</th><th>输入字符</th><th>估算输入</th><th>实测输入</th><th>实测输出</th><th>实测合计</th><th>回执 / 请求</th></tr></thead>
-       <tbody>${usage.rows.map(r=>`<tr><th scope="row">${esc(r.model||r.provider||'未指定')}<small>${esc(names[r.action]||r.action)}</small></th>
+       <tbody>${usage.rows.map(r=>`<tr><th scope="row">${esc(r.model||r.provider||'未指定')}<small>${esc(names[r.action]||r.action)}</small>${r.binding?'<small>接入版本 '+esc(r.binding)+'</small>':''}</th>
        <td>${tally(r)}</td><td>${number(r.retries)}</td><td>${seconds(r.elapsed_ms)}</td><td>${number(r.input_chars)}</td><td>${number(r.estimated_input_tokens)}</td><td>${number(r.input_tokens)}</td><td>${number(r.output_tokens)}</td><td>${number(r.total_tokens)}</td><td>${number(r.measured_calls)} / ${number(r.calls)}</td></tr>`).join('')}</tbody></table></div>`:
        '<p class="usageHint">没有已记录的模型调用。旧存档的历史用量无法补算。</p>'}`;
     const next=body.querySelector?.('.usageRows');

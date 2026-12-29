@@ -347,25 +347,39 @@ def reserve_game(c, room):
     """Charge before every game attempt including a retry, even if the process dies."""
     row = c.execute("SELECT * FROM away_intents WHERE room=? AND released=0", (room,)).fetchone()
     if row is None:
-        return True
+        return None
     state = store.decoded(row)
-    limit = state["intent"]["game_limit"]
-    if row["game_calls"] >= limit:
-        return False
+    if row["game_calls"] >= state["intent"]["game_limit"]:
+        return None
     stamp = store.stamp(state, row["proof"], row["source_key"], row["game_calls"]+1)
     require_one(c.execute("""UPDATE away_intents SET game_calls=game_calls+1,stamp=?
                           WHERE room=? AND released=0 AND game_calls=?""", (stamp, room, row["game_calls"])))
-    return True
+    return row["stamp"], stamp
+
+
+def release_unsent(c, room, reservation):
+    # The inference slot is still held. Never undo a later charge or a release.
+    before, reserved = reservation
+    require_one(c.execute("""UPDATE away_intents SET game_calls=game_calls-1,stamp=?
+                          WHERE room=? AND released=0 AND stamp=? AND game_calls>0""",
+                          (before, room, reserved)))
+
+
+def game_remaining(c, room):
+    row = c.execute("SELECT * FROM away_intents WHERE room=? AND released=0", (room,)).fetchone()
+    if row is not None:
+        return store.decoded(row)["intent"]["game_limit"] - row["game_calls"]
 
 
 def capped(c, room):
-    row = c.execute("SELECT * FROM away_intents WHERE room=? AND released=0", (room,)).fetchone()
-    return bool(row and row["game_calls"] == store.decoded(row)["intent"]["game_limit"])
+    return game_remaining(c, room) == 0
 
 
-def resume_game(c, room, authorized):
-    if capped(c, room):
-        check(authorized is True, "limit")
+def resume_game(c, room, authorized, *, slot):
+    if not capped(c, room):
+        return
+    check(authorized is True, "limit")
+    with slot():
         row = c.execute("SELECT * FROM away_intents WHERE room=?", (room,)).fetchone()
         stamp = store.stamp(store.decoded(row), row["proof"], row["source_key"], row["game_calls"], 1)
         require_one(c.execute("UPDATE away_intents SET released=1,stamp=? WHERE room=? AND released=0", (stamp, room)))

@@ -39,7 +39,7 @@ def _due(row, now, **values):
                 valid=now < row["expires"], **values)
 
 
-def _ap_batch(ctx, cfg):
+def _ap_batch(ctx, cfg, *, at_limit):
     c = ctx.c
     ap = ap_jobs.config(c)
     if not ap["enabled"] or ap["paused"]:
@@ -62,7 +62,9 @@ def _ap_batch(ctx, cfg):
         # Never include scheduling columns in AP1's exact receipt comparison.
         job = {k: v for k, v in dict(row).items() if k not in ("due", "expires", "defers")}
         items.append((wake, job))
-    if legacy:
+    # A legacy task has no timer. While it cannot spend, the scheduler must
+    # still advance or expire the timed tasks and preserve their next wake.
+    if legacy and not (items and at_limit):
         items.insert(0, (None, legacy))
     return items
 
@@ -383,7 +385,7 @@ def claim(ctx, retry):
         evidence.prune(c, now)
         if cfg["mode"] == "active" and ap["enabled"] and not ap["paused"] and ap["invites"]:
             ctx.away.follow_goals(ctx, cfg, waits)
-    batches = {"ap": _ap_batch(ctx, cfg),
+    batches = {"ap": _ap_batch(ctx, cfg, at_limit=count >= daily),
                "g": _intent_batch(ctx, waits) if ctx.away.ready else []}
     for lane in (cfg["prefer"], "ap" if cfg["prefer"] == "g" else "g"):
         batch = batches[lane]

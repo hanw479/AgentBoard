@@ -267,8 +267,9 @@ class Host:
     settled = staticmethod(dispatch.settled)
     finish_turn = staticmethod(dispatch.finish_turn)
     generate = dispatch.generate
-    resume_game = staticmethod(intents.resume_game)
     capped = staticmethod(intents.capped)
+    game_remaining = staticmethod(intents.game_remaining)
+    release_unsent = staticmethod(intents.release_unsent)
 
     def __init__(self, ws, *, ports=None, clock=None):
         self.ws, self.ports, self.clock = ws, ports or _installed(), clock
@@ -399,10 +400,33 @@ class Host:
         _, state = store.get(c, command["payload"]["id"])
         evidence.opened(ctx, state)
 
+    def enter_game_slot(self, stack, cancel, *, timeout=120):
+        """Wait outside the workspace lock. Only retry acquisition, never the call."""
+        deadline = time.monotonic() + timeout
+        while not cancel.is_set():
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                break
+            try:
+                stack.enter_context(self.inference_slot(timeout=min(remaining, .25)))
+                return True
+            except sqlite3.OperationalError as exc:
+                if not ap_jobs._busy(exc):
+                    raise
+        return False
+
+    def resume_game(self, c, room, authorized):
+        # A cancelled last reservation may still be unwinding in another workspace.
+        # The main write transaction is held, so acquiring the slot must not wait.
+        try:
+            intents.resume_game(c, room, authorized, slot=self.inference_slot)
+        except sqlite3.OperationalError as exc:
+            if ap_jobs._busy(exc):
+                raise Fault("busy") from exc
+            raise
+
     def reserve_game(self, room, table):
         with self.ws.conn() as c:
-            if not c.execute("SELECT 1 FROM away_intents WHERE room=? AND released=0", (room,)).fetchone():
-                return None
             c.execute("BEGIN IMMEDIATE")
             self.ws.games._check_snapshot(c, table)
             return intents.reserve_game(c, room)

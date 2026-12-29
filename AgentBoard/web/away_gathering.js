@@ -113,12 +113,30 @@
       const updates = new Map();
       for (const c of data.items) {
         const prior = versions.get(c.id);
-        const scope = JSON.stringify([c.phase,c.organizer,c.game,c.size,c.host,c.roster,c.accepted,
-          c.declined,c.policy,c.expires,c.call_limit,c.game_limit,c.room_id,c.paused]);
+        const proposal = JSON.stringify([c.organizer,c.summary,c.size,c.host,c.expires,c.call_limit,c.game_limit]);
+        const ballot = JSON.stringify([c.game,c.roster,c.accepted,c.declined,c.policy,c.attempts]);
         const terminal = liveCard(c) ? null : [c.phase,c.room_id].join('/');
-        if (prior && (c.rev < prior.rev || (c.rev === prior.rev && scope !== prior.scope) ||
-                      (prior.terminal && terminal !== prior.terminal))) return false;
-        updates.set(c.id,{rev:c.rev,scope,terminal});
+        // Expiry can be a read-only projection. A transaction started before the
+        // deadline can still settle the same proposal, never revive it.
+        const projected = c.phase === 'expired' && !c.paused &&
+          (c.reason === 'timeout' || c.reason === reasons.timeout) &&
+          (!prior?.terminal || (prior.projected && c.rev === prior.rev));
+        if (prior) {
+          if (c.rev < prior.rev) return false;
+          if (prior.terminal && terminal !== prior.terminal) {
+            if (!prior.projected || c.rev === prior.rev || !terminal || proposal !== prior.proposal) return false;
+            // A final vote can remove a seat. Opening or cancelling cannot change the ballot.
+            const vote = c.phase === 'declined' || c.phase === 'exhausted';
+            if (vote) {
+              if (c.attempts !== prior.attempts + 1 || c.attempts > c.call_limit ||
+                  (prior.policy === 'confirm' && c.policy === 'auto')) return false;
+            } else if (ballot !== prior.ballot) return false;
+          }
+          if (c.rev === prior.rev && (proposal !== prior.proposal || ballot !== prior.ballot ||
+              (!projected && (c.phase !== prior.phase || c.paused !== prior.paused)))) return false;
+        }
+        updates.set(c.id,{rev:c.rev,proposal,ballot,terminal,projected,phase:c.phase,paused:c.paused,
+          attempts:c.attempts,policy:c.policy});
       }
       for (const [key, stamp] of updates) versions.set(key,stamp);
       return true;

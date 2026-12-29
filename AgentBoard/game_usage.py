@@ -53,8 +53,9 @@ def valid_measurement(row):
 class Attempt(threading.Event):
     """One cancellable call. The same event reaches the adapter and its watchdog."""
 
-    def __init__(self, room, profile, action, retry):
+    def __init__(self, room, profile, action, retry, *, guarded=False):
         super().__init__()
+        self.guarded = guarded
         self.data = dict(room=room, provider=_label(profile.get("provider")), binding=binding_version(profile),
                          model=_label(profile.get("model")), action=_label(action),
                          outcome="failed", retry=int(retry), elapsed_ms=0, input_chars=0,
@@ -116,9 +117,11 @@ class Usage:
     """The referee serializes completions. Flush failed metric writes on the next call."""
 
     def __init__(self, c):
-        c.executescript(SCHEMA)
-        if "binding" not in {row[1] for row in c.execute("PRAGMA table_info(game_usage)")}:
-            c.execute("ALTER TABLE game_usage ADD COLUMN binding TEXT")
+        # A second workspace may be opening the same pre-binding ledger.
+        with c:
+            c.executescript("BEGIN IMMEDIATE;\n" + SCHEMA)
+            if "binding" not in {row[1] for row in c.execute("PRAGMA table_info(game_usage)")}:
+                c.execute("ALTER TABLE game_usage ADD COLUMN binding TEXT")
         self.pending = []
 
     def save(self, ws, attempt):

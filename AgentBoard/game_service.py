@@ -1,5 +1,5 @@
 """Local table manager: isolated model calls, snapshot persistence and cancellation."""
-from contextlib import nullcontext
+from contextlib import contextmanager, ExitStack
 from copy import deepcopy
 from functools import partial
 import sqlite3
@@ -138,6 +138,7 @@ def _request(table, prepared, facts):
 
 
 def play(team, controller, payload, cancel):
+    guarded = isinstance(cancel, game_usage.Attempt) and cancel.guarded
     profile = team.get(controller)
     if not eligible(controller, profile):
         raise RuntimeError("该游戏成员的模型服务已更改，请核对成员档案")
@@ -160,6 +161,8 @@ def play(team, controller, payload, cancel):
     try:
         model = model_for(SimpleNamespace(team={controller:profile}, me=controller))
     except ValueError as exc:
+        if guarded and profile.get("provider") == "openai":
+            raise _NotSent("请求未发送，请检查角色的模型设置。") from exc
         raise RuntimeError("模型设置不可用") from exc
     model.cancel = cancel
     model.on_text = lambda _:None
@@ -169,9 +172,15 @@ def play(team, controller, payload, cancel):
         verify = getattr(cancel, "verify", None)
     try:
         response = checked_call(model, messages, [spec], verify)
-    except ChatError as exc:
-        # Cancellation can interrupt connect before the second verification runs.
-        if verify is not None and cancel.is_set() and isinstance(model, OpenAIModel) and not model.calls:
+    except _NotSent:
+        raise
+    except (RuntimeError, OSError, ValueError) as exc:
+        # Only the built-in adapter counts the HTTP handoff before conn.request.
+        # Custom transports and attempts past that boundary may already have sent.
+        if guarded and type(model) is OpenAIModel and not model.calls:
+            raise _NotSent("请求未发送，请检查角色设置与模型连接。") from exc
+        if (not guarded and isinstance(exc, ChatError) and verify is not None and cancel.is_set()
+                and isinstance(model, OpenAIModel) and not model.calls):
             raise _NotSent("本次行动已取消。") from exc
         raise
     if not isinstance(response, dict) or response.get("name") != "play":
@@ -330,6 +339,37 @@ class Games:
                 raise _NotSent("成员档案或记忆权限已变化，本次请求未发送。请核对后继续。") from exc
             except (OSError, ValueError, sqlite3.Error) as exc:
                 raise _NotSent("法官已暂停，请检查本地存储和配置。") from exc
+
+    @contextmanager
+    def _game_call(self, table, cancel):
+        if not cancel.guarded:
+            yield
+            return
+        # Wait without locking the workspace or spending the player's grant.
+        away = self.ws.away
+        with ExitStack() as slot:
+            try:
+                if not away.enter_game_slot(slot, cancel):
+                    raise _NotSent("本次行动未发送，请确认后继续。")
+                with self.ws.lock:
+                    cancel.verify()
+                    room = self.id
+                    reservation = away.reserve_game(room, table)
+            except (OSError, ValueError, sqlite3.Error) as exc:
+                raise _NotSent("本次行动未发送，请检查房间和存储状态。") from exc
+            if not reservation:
+                raise _NotSent("本次游戏调用额度已变化，请核对后继续。")
+            try:
+                yield
+            except _NotSent:
+                # Only the adapter's positive no-send signal releases a reservation.
+                # A timeout, an invalid response or an uncertain send still counts.
+                try:
+                    with self.ws.conn() as c:
+                        away.release_unsent(c, room, reservation)
+                except sqlite3.Error as exc:
+                    raise _NotSent("本次行动未发送，额度未能恢复，请检查本地存储。") from exc
+                raise
 
     def _recheck(self, c, prepared):
         profiles = self.ws.config()
@@ -649,6 +689,7 @@ class Games:
                             prepared = member_context.prepare(c, team, a, members,
                                     scene="review" if review else "game", **scope)
                             payload = _request(t, prepared, facts)
+                            remaining = self.ws.away.game_remaining(c, self.id) if hasattr(self.ws, "away") else None
                     if review and not facts:
                         # No settled round, or an ambiguous legacy seat. Do not pay
                         # a model just to advance an empty review queue.
@@ -656,21 +697,16 @@ class Games:
                         draft.act(i, "review")
                         self.commit(draft)
                         continue
-                    guarded = self.ws.away.reserve_game(self.id, t) if hasattr(self.ws, "away") else None
-                    if guarded is False:
+                    if remaining == 0:
                         self._pause_local("本次游戏调用上限已用完。继续游戏需要另行确认费用。")
                         return
-                    self.cancel=cancel=game_usage.Attempt(self.id,team[a],payload["action"]["op"],retry)
+                    self.cancel = cancel = game_usage.Attempt(
+                        self.id, team[a], payload["action"]["op"], retry, guarded=remaining is not None)
                 try:
                     failure=None
                     try:
                         cancel.verify = partial(self._verify_dispatch, t, rev, cancel, i, a, prepared)
-                        # The game has its own cap, but shares the automatic
-                        # inference slot with invitations and afterparty jobs.
-                        gate = self.ws.away.inference_slot(timeout=120) if guarded else nullcontext()
-                        with gate:
-                            if guarded:
-                                cancel.verify()
+                        with self._game_call(t, cancel):
                             args=play(team,a,payload,cancel)
                     except (ValueError, RuntimeError, OSError, KeyError) as exc:
                         failure=exc

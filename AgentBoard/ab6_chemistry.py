@@ -129,7 +129,9 @@ class RoundChange:
                     or not all(eligible(a, self.ap.profiles.get(a)) for a in self.members)):
                 raise Fault("forbidden")
             self.question = deepcopy(data["question"])
-            self.scope = self.ap.scope_revision(self.members)
+            # This explicit round and Workers.current use the same role snapshot.
+            # Revisions for background invitations are not round revocations.
+            self.scope = self.pool.host.profile_version(self.ap.profiles, self.members)
         elif action in ("chemistry.start", "chemistry.next"):
             raise Fault("storage")
         if action == "chemistry.lock" and {j.member for j in self.jobs} != set(self.members):

@@ -1,0 +1,73 @@
+/* Keep the opt-in and return link in the existing, scrollable workbench nav. */
+#arcade-entry {
+  gap: .42em;
+  padding-inline: .6em;
+  min-height: 40px;
+  color: var(--violet);
+  font-weight: 650;
+  white-space: nowrap;
+  transition: none;
+}
+#arcade-entry::before {
+  content: "";
+  width: .82em;
+  height: .82em;
+  flex: none;
+  background: #ffdc41;
+  border: 2px solid #142043;
+  border-radius: 28%;
+  box-shadow: 2px 2px 0 #2246d5;
+}
+#arcade-entry:focus-visible { outline-offset: -3px; }
+
+/* The existing workbench stays mounted underneath, with its own theme, state
+   and modal layer. None of these rules target a guest or a campaign page. */
+#arcade-root {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  isolation: isolate;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color-scheme: light;
+  color: var(--arcade-ink, #142043);
+  background-color: var(--arcade-paper, #fffdf4);
+  font-size: 1rem;
+}
+#arcade-root:focus { outline: none; }
+.arcade-expired {
+  max-width: 36rem;
+  margin: 12vh auto;
+  padding-inline: 1rem;
+  text-align: center;
+}
+.arcade-expired button {
+  min-height: 44px;
+  margin: .4rem;
+  padding: .5rem .9rem;
+  color: #142043;
+  background: #ffdc41;
+  border: 2px solid currentColor;
+  box-shadow: 2px 2px 0 currentColor;
+}
+.arcade-expired button:last-child { background: #fff; }
+.arcade-root :where(main, aside, nav, header) {
+  position: static;
+  display: block;
+  height: auto;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  background: none;
+}
+.arcade-root :where(button, input, textarea, select) { font: inherit; }
+.arcade-root :where(button) { transition: none; }
+.arcade-root :where(button, input, textarea, select, a):focus-visible {
+  outline: 3px solid var(--arcade-blue, #2246d5);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  #arcade-entry, .arcade-root :where(button, input, textarea, select, a) { transition: none; }
+}

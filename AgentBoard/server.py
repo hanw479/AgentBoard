@@ -1,5 +1,9 @@
 """Local AgentBoard UI. Only loopback clients and same-origin writes are accepted."""
 import argparse
+from contextlib import closing, contextmanager
+from importlib import import_module
+
+import ab6_contract
 import chat_pages
 import private_turns
 import model_access
@@ -13,7 +17,6 @@ import ab6_host
 import away_host
 import portraits
 from extensions import local
-from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
@@ -26,7 +29,7 @@ from urllib.parse import urlsplit, parse_qs
 import uuid
 import webbrowser
 
-from board import Board, PROFILES, encode, rows, number, first_agent, read_profiles, read_raw_profiles
+from board import Board, PROFILES, encode, rows, number, first_agent, read_profiles, read_raw_profiles, valid_member_id
 from live import ROOT, model_for
 from model_protocol import parse_json
 from discussion import Discussion
@@ -91,6 +94,55 @@ def _review_origins(c, agent, events, notes=()):
         for versions in (originals, current):
             if (key, rev) in versions:
                 versions[key, rev]["review_origin"] = dict(room=room, round=turn, game_type=kind)
+
+
+def _inbox_reader():
+    """Partial installs and the earlier workbench must remain usable."""
+    path = ROOT / "arcade_inbox.py"
+    if not path.is_file() or path.resolve() != path:
+        return None
+    try:
+        module = import_module("arcade_inbox")
+        if Path(module.__file__).resolve() == path and callable(module.handle):
+            return module.handle
+    except Exception:
+        # As with AB6, a broken optional install must not prevent startup.
+        return None
+
+
+_INBOX = _inbox_reader()
+
+
+def _inbox_scope(command, enabled):
+    """Only pass local owner queries to the reader. C validates search and paging."""
+    if (not isinstance(command, dict) or command.keys() != {"action", "payload"}
+            or not isinstance(command["payload"], dict)):
+        raise ab6_contract.Fault()
+    payload = command["payload"]
+    if command["action"] == "inbox.list":
+        if (payload.keys() - {"source", "participants", "q", "limit", "cursor"}
+                or payload.get("source", "all") not in ("mine", "group", "dm", "all")):
+            raise ab6_contract.Fault()
+        members = payload.get("participants", [])
+        if not isinstance(members, list):
+            raise ab6_contract.Fault()
+        if len(members) > 16:
+            raise ab6_contract.Fault("limit")
+    elif command["action"] == "inbox.detail":
+        key = payload.get("key")
+        if (payload.keys() - {"key", "cursor", "limit"} or not isinstance(key, dict)
+                or not ab6_contract.positive(key.get("id")) or key.get("source") not in ("mine", "group", "dm")):
+            raise ab6_contract.Fault()
+        mine = key["source"] == "mine"
+        if key.keys() != ({"source", "id", "member"} if mine else {"source", "id"}):
+            raise ab6_contract.Fault()
+        members = [key["member"]] if mine else []
+    else:
+        raise ab6_contract.Fault()
+    if not all(valid_member_id(member) for member in members) or len(set(members)) != len(members):
+        raise ab6_contract.Fault()
+    if not enabled.issuperset(members):
+        raise ab6_contract.Fault("forbidden")
 
 
 class Workspace:
@@ -291,6 +343,37 @@ class Workspace:
                 return backup.trial_local_backup(self.db, request["id"])
             raise ValueError("无效的备份操作")
 
+    def inbox(self, command):
+        if _INBOX is None:
+            return ab6_contract.fail("unavailable")
+        try:
+            with self.lock:
+                profiles = self.config()
+                enabled = frozenset(k for k, p in profiles.items() if p.get("enabled", True))
+                _inbox_scope(command, enabled)
+                # Never call state() here. Chat reads can flush a pending
+                # failure and missing room IDs can resolve to the latest room.
+                uri = Path(self.db).resolve().as_uri() + "?mode=ro"
+                with closing(sqlite3.connect(uri, uri=True, timeout=1)) as c:
+                    c.row_factory = sqlite3.Row
+                    c.execute("PRAGMA query_only=ON")
+                    c.execute("BEGIN")
+                    try:
+                        result = _INBOX(c, command, actor="我", enabled=enabled)
+                    finally:
+                        c.rollback()
+                # A second workbench may have replaced the profile file.
+                if self.config() != profiles:
+                    return ab6_contract.fail("conflict")
+                return result
+        except ab6_contract.Fault as exc:
+            return ab6_contract.fail(exc.code)
+        except (OSError, sqlite3.Error):
+            return ab6_contract.fail("storage")
+        except Exception:
+            # Adapter errors can include private content or paths.
+            return ab6_contract.fail("unavailable")
+
     def state(self, agent, chat, view, take=80, *, before=0, after=0, full=False, version=""):
         with self.lock, self.conn() as c:
             team = self.config()
@@ -440,7 +523,16 @@ _HOST_ASSETS = b"\n".join(
     for name in _EXTENSIONS
 ) + b'\n<script src="/ap_host.js" defer></script>'
 
-for _module in (*ab6_host.assets(), *away_host.assets()):
+
+def _arcade_assets():
+    names = ("arcade_shell", "arcade_home", "arcade_messages", "arcade_relations", "arcade_host")
+    paths = (ROOT / "web" / (name + suffix) for name in names for suffix in (".css", ".js"))
+    if _INBOX is None or not all(p.is_file() and p.resolve() == p for p in paths):
+        return ()
+    return names
+
+
+for _module in (*ab6_host.assets(), *away_host.assets(), *_arcade_assets()):
     FILES[f"/{_module}.js"] = (_module + ".js", "text/javascript")
     FILES[f"/{_module}.css"] = (_module + ".css", "text/css")
     _HOST_ASSETS += (f'\n<link rel="stylesheet" href="/{_module}.css">'
@@ -475,8 +567,13 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; "
                          "img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
-        self.end_headers()
-        self.wfile.write(body)
+        try:
+            self.end_headers()
+            self.wfile.write(body)
+        except ConnectionError:
+            # The owner changed pages and aborted a read. Never attempt a
+            # second error response on a disconnected socket.
+            self.close_connection = True
 
     def stream(self, workspace, q):
         view = q.get("view")
@@ -545,6 +642,23 @@ class Handler(BaseHTTPRequestHandler):
             if url.path == "/api/cast":
                 return self.respond({"error": "桌游已改用工作台角色卡，请刷新页面。"}, 410)
             if writing:
+                if url.path == "/api/inbox":
+                    if not isinstance(workspace, Workspace):
+                        return self.respond({"error": "未找到"}, 404)
+                    if (self.client_address[0] != "127.0.0.1" or any(
+                            len(self.headers.get_all(name, [])) != 1 for name in ("Host", "Origin", "Content-Type"))):
+                        return self.respond({"error": "只接受本机页面请求"}, 403)
+                    if (self.path != url.path or len(body) != size
+                            or self.headers.get_all("Content-Encoding") or self.headers.get_all("Transfer-Encoding")
+                            or self.headers.get_all("X-AB6-Card") or self.headers.get_all("X-AB6-Relation")
+                            or self.headers.get_all("Content-Length") != [str(size)]
+                            or self.headers.get_content_charset("utf-8") != "utf-8"):
+                        raise ValueError("请求参数无效，请刷新后重试。")
+                    try:
+                        command = parse_json(body.decode("utf-8"))
+                    except ValueError:
+                        raise ValueError("请提供有效的 JSON 请求。") from None
+                    return self.respond(workspace.inbox(command))
                 if url.path in ("/api/game-usage", "/api/model-access", "/api/ab6", "/api/away", "/api/afterparty", "/api/game", "/api/bonds", "/api/room", "/api/card"):
                     if (len(body) != size or self.headers.get("Content-Encoding")
                             or len(self.headers.get_all("Content-Length", [])) != 1 or url.query):

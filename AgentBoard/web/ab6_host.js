@@ -37,12 +37,12 @@ window.AgentBoardAB6 = (() => {
     return intent.target !== 'lobby' || positive(intent.id);
   }
 
-  async function request(command, proof, relation) {
+  async function request(command, proof, relation, signal) {
     try {
       const headers = {'Content-Type':'application/json'};
       if(proof) headers['X-AB6-Card'] = proof;
       if(relation) headers['X-AB6-Relation'] = relation;
-      const response = await fetch('/api/ab6', {method:'POST', headers, body:JSON.stringify(command)});
+      const response = await fetch('/api/ab6', {method:'POST', headers, signal, body:JSON.stringify(command)});
       const result = await response.json();
       const revision = response.headers?.get?.('X-AB6-Relation');
       if(revision && object(result)) Object.defineProperty(result,'relationVersion',{value:revision});
@@ -616,5 +616,18 @@ window.AgentBoardAB6 = (() => {
       } else if(!scope.version) scope.version = marker;
     };
   }
-  return {has:installed,observe};
+  // The street can only use the owner's public projection. Card passes stay
+  // inside this dialog, even if a caller supplies a header-shaped object.
+  function readPublic(command, relation, signal) {
+    const action = command?.action;
+    if(!exact(command,['action','payload']) || !object(command.payload) ||
+        !['member_home.directory','member_home.get','relationship_story.pair',
+          'relationship_story.timeline'].includes(action) ||
+        !installed(action.split('.')[0]) ||
+        (relation != null && (action !== 'relationship_story.timeline' ||
+          typeof relation !== 'string' || !/^[a-f0-9]{64}$/.test(relation))))
+      return Promise.resolve(fail('forbidden'));
+    return request({action,payload:command.payload}, null, relation, signal);
+  }
+  return {has:installed,observe,readPublic};
 })();

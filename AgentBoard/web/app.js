@@ -132,7 +132,17 @@ function mention(id){
 function pinRoomDraft(text){
  if(isRoom()&&isRendered()&&!roomNow()&&state.multi&&typeof roomSetup!=='undefined')roomSetup.pinDraft(text);
 }
-const fieldKey=()=>JSON.stringify(isRoom()?['room',blank?'new':topic]:[view,agent,chat]);
+const fieldKey=(member=agent,id=chat,section=view)=>
+ JSON.stringify(section==='room'?['room',blank?'new':topic]:[section,member,id]);
+function chatDraft(member,id,text){
+ const key=fieldKey(member,id,'chat');
+ const current=fieldKey()===key;
+ if(text!==undefined){
+   inputs[key]=text;
+   if(current)$('#prompt').value=text;
+ }
+ return current?$('#prompt').value:inputs[key]||'';
+}
 const runningFor=id=>Object.hasOwn(state.running,id)?state.running[id]:undefined;
 const roomNow=()=>blank?null:state.room;
 let pair=[];
@@ -612,6 +622,8 @@ function appendChat(data,after){
  return delta;
 }
 async function refresh(force=false,sourcePage=null){
+ const street=globalThis.window?.AgentBoardArcadeHost;
+ if(street?.active)return street.refresh(force);
  if(!force&&refreshing)return;
  const v=++version;
  let catchUp=false,observe,received;
@@ -690,8 +702,8 @@ function select(a,c,v,source=null,sourcePage=null){
  if(pending)return;
  inputs[fieldKey()]=$('#prompt').value;
  roomSource=source;
- if(source){
-   topic=source.topic;blank=false;take=80;
+ if(source||(v==='room'&&sourcePage?.room?.id)){
+   topic=source?.topic??sourcePage.room.id;blank=false;take=80;
    $('#filter').value='';$('#filter').hidden=true;
  }
  olderRequest=null;
@@ -814,6 +826,7 @@ async function sendChat({resume=0,fresh=false}={}){
       failedSends.delete(key);
       inputs[key]='';chat=res.chat;selected[agent]=chat;p.value='';resize();stamp='';
     }
+    return res.chat;
  }catch(err){
    if(!resume&&(!err.status||err.status>=500))failedSends.set(key,{text,request_id});
    notify(err.message);

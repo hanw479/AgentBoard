@@ -1,0 +1,275 @@
+.arcade-root {
+  --arcade-blue: #2246D5;
+  --arcade-yellow: #FFDC41;
+  --arcade-ink: #142043;
+  --arcade-paper: #FFFDF4;
+  --arcade-surface: #fff;
+  --arcade-muted: #485777;
+  --arcade-line: 2px solid var(--arcade-ink);
+  --arcade-shadow: 3px 3px 0 var(--arcade-ink);
+  --arcade-radius: 16px;
+  --arcade-bold: 700;
+  --arcade-heavy: 900;
+  --arcade-gap: .75rem;
+  --arcade-space: 1.5rem;
+  --arcade-focus: 3px solid var(--arcade-blue);
+  color-scheme: light;
+  color: var(--arcade-ink);
+  background: var(--arcade-paper);
+  font: 1rem/1.55 "Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif;
+  overflow-wrap: anywhere;
+}
+
+/* Shared by the header and page controls that opt into the raised style. */
+.arcade-root :is(.arcade-button, .arcade-shell-header button) {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 44px;
+  min-block-size: max(44px, 2.75rem);
+  max-inline-size: 100%;
+  gap: .5em;
+  font: inherit;
+  font-weight: var(--arcade-bold);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  touch-action: manipulation;
+  transition: none;
+  cursor: pointer;
+}
+.arcade-root :is(.arcade-button, .arcade-shell-more, .arcade-shell-exit) {
+  padding: .4em .85em;
+  border: var(--arcade-line);
+  border-radius: calc(var(--arcade-radius) * .75);
+  color: var(--arcade-ink);
+  background: var(--arcade-surface);
+  box-shadow: var(--arcade-shadow);
+}
+.arcade-root .arcade-button-primary {
+  color: var(--arcade-surface);
+  background: var(--arcade-blue);
+  box-shadow: inset 0 -4px #1933ab, var(--arcade-shadow);
+}
+.arcade-root :is(.arcade-shell-exit, .arcade-shell-more[aria-expanded="true"]) {
+  background: var(--arcade-yellow);
+}
+.arcade-root :is(.arcade-shell-tab, .arcade-shell-back, .arcade-shell-link) {
+  position: relative;
+  isolation: isolate;
+  border: 0;
+  border-radius: 8px;
+  padding: .3em;
+  color: var(--arcade-ink);
+  background: transparent;
+}
+@media (hover: hover) and (pointer: fine) {
+  .arcade-root :is(.arcade-button, .arcade-shell-header button):enabled:hover {
+    color: var(--arcade-ink);
+    background-color: #e7edff;
+  }
+}
+.arcade-root :is(.arcade-button, .arcade-shell-header button):enabled:active {
+  box-shadow: inset 0 0 0 2px var(--arcade-ink);
+  background: var(--arcade-yellow);
+  color: var(--arcade-ink);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .arcade-root :is(.arcade-button, .arcade-shell-more, .arcade-shell-exit):enabled:active:not(:focus-visible) {
+    transform: translate(2px, 2px);
+  }
+}
+.arcade-root :is(.arcade-button, .arcade-shell-header button):disabled {
+  color: var(--arcade-muted);
+  background: #edf0f7;
+  border-color: currentColor;
+  box-shadow: none;
+  opacity: 1;
+  cursor: not-allowed;
+}
+.arcade-root :is(.arcade-button, .arcade-shell-header button)[aria-busy="true"] {
+  cursor: progress;
+  background: repeating-linear-gradient(-45deg, #fff 0 6px, #e0e7ff 6px 12px);
+  color: var(--arcade-ink);
+  box-shadow: inset 0 -3px var(--arcade-blue);
+}
+.arcade-root :is(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: var(--arcade-focus);
+  outline-offset: 3px;
+}
+
+.arcade-root .arcade-badge {
+  --size: 2.5rem;
+  display: inline-grid;
+  place-items: center;
+  align-self: center;
+  justify-self: center;
+  flex: none;
+  box-sizing: border-box;
+  inline-size: max-content;
+  min-inline-size: var(--size);
+  aspect-ratio: 1;
+  padding-inline: .25em;
+  border: var(--arcade-line);
+  border-radius: 29%;
+  color: var(--arcade-ink);
+  background: var(--arcade-surface);
+  font: var(--arcade-heavy) calc(var(--size) * .42)/1 "Arial Black", "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.045em;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.arcade-root .arcade-badge[data-arcade-size="sm"] { --size: 1.75rem; }
+.arcade-root .arcade-badge[data-arcade-size="lg"] { --size: 3.75rem; }
+.arcade-root .arcade-badge[data-arcade-wide] { font-size: calc(var(--size) * .32); }
+.arcade-root .arcade-badge[data-arcade-selected] {
+  background: var(--arcade-yellow);
+  box-shadow: inset 0 .12em #fff2a6, inset 0 -.2em #ffb92e, .11em .12em var(--arcade-ink);
+  transform: rotate(-4deg);
+}
+
+/* Use a disclosure in the document flow so zoom and long names never cover the page. */
+.arcade-root .arcade-shell-header {
+  container: arcade-header / inline-size;
+  background: var(--arcade-surface);
+  border-block-end: var(--arcade-line);
+  padding-block-start: env(safe-area-inset-top, 0px);
+}
+.arcade-root .arcade-shell-header [hidden] { display: none; }
+.arcade-root :is(.arcade-shell-bar, .arcade-shell-menu, .arcade-shell-status) {
+  padding-inline: max(4%, env(safe-area-inset-left, 0px)) max(4%, env(safe-area-inset-right, 0px));
+}
+.arcade-root .arcade-shell-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .25rem 4%;
+  min-block-size: 4.75rem;
+  padding-block: .625rem;
+  box-sizing: border-box;
+}
+.arcade-root .arcade-shell-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: .5em;
+  font: var(--arcade-heavy) 1.375rem/1 "Arial Black", "Segoe UI", sans-serif;
+  letter-spacing: -.045em;
+}
+.arcade-root .arcade-shell-brand::before {
+  content: "";
+  flex: none;
+  inline-size: 1.55em;
+  aspect-ratio: 1;
+  border-radius: 31%;
+  transform: rotate(-6deg);
+  box-shadow: 2px 2px var(--arcade-ink);
+  --pixel: linear-gradient(currentColor 0 0);
+  --white: linear-gradient(white 0 0);
+  color: var(--arcade-blue);
+  background:
+    var(--pixel) 38% 46% / 9% 16%, var(--pixel) 62% 46% / 9% 16%,
+    var(--white) 50% 45% / 61% 38%, var(--white) 69% 74% / 13% 16%, currentColor;
+  background-repeat: no-repeat;
+}
+.arcade-root .arcade-shell-nav {
+  display: flex;
+  flex: 1 1 19rem;
+  max-inline-size: 21.5rem;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .25rem;
+}
+.arcade-root .arcade-shell-tab { flex: 1 1 max(44px, 2.75em); }
+.arcade-root .arcade-shell-tab[aria-current] { font-weight: var(--arcade-heavy); }
+.arcade-root .arcade-shell-tab[aria-current]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inline-size: 2.6em;
+  block-size: .68em;
+  top: 50%;
+  border-radius: 2px;
+  background: var(--arcade-yellow);
+  transform: rotate(-4deg);
+}
+.arcade-root .arcade-shell-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--arcade-gap);
+  margin-inline-start: auto;
+}
+.arcade-root .arcade-shell-current {
+  display: inline-flex;
+  padding: .075em;
+}
+.arcade-root .arcade-shell-more::after,
+.arcade-root .arcade-shell-back::before {
+  content: "";
+  inline-size: .42em;
+  block-size: .42em;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg) translate(-1px, -1px);
+}
+.arcade-root .arcade-shell-more[aria-expanded="true"]::after { transform: rotate(225deg); }
+.arcade-root .arcade-shell-back::before { transform: rotate(135deg); }
+.arcade-root .arcade-shell-menu {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--arcade-space);
+  padding-block: var(--arcade-space);
+  border-block-start: var(--arcade-line);
+  background: radial-gradient(#2246d51a 1px, transparent 1.2px) 0 0 / 14px 14px, var(--arcade-paper);
+}
+.arcade-root :is(.arcade-shell-person, .arcade-shell-shortcuts) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .375rem var(--arcade-gap);
+  min-inline-size: 0;
+}
+.arcade-root .arcade-shell-person { flex: 1 1 16rem; }
+.arcade-root .arcade-shell-name { font-weight: var(--arcade-heavy); }
+.arcade-root .arcade-shell-shortcuts { flex: 2 1 24rem; }
+.arcade-root .arcade-shell-hint {
+  flex-basis: 100%;
+  color: var(--arcade-muted);
+  font-size: .875rem;
+}
+.arcade-root .arcade-shell-link { text-decoration: underline; text-underline-offset: .3em; }
+.arcade-root .arcade-shell-status:not(:empty) {
+  padding-block: .625rem;
+  background: var(--arcade-paper);
+  border-inline-start: .4rem solid var(--arcade-blue);
+}
+.arcade-root .arcade-shell-page {
+  min-inline-size: 0;
+  padding-block-end: env(safe-area-inset-bottom, 0px);
+}
+
+@container arcade-header (width < 55em) {
+  .arcade-root .arcade-shell-nav {
+    order: 1;
+    flex-basis: 100%;
+    max-inline-size: none;
+  }
+  .arcade-root .arcade-shell-bar { padding-block-end: .375rem; }
+  .arcade-root .arcade-shell-menu { gap: 1rem; padding-block: 1rem; }
+}
+@container arcade-header (width < 26em) {
+  .arcade-root .arcade-shell-brand { font-size: 1rem; }
+  .arcade-root .arcade-shell-tools { gap: .375rem; }
+  .arcade-root .arcade-shell-bar { column-gap: .375rem; }
+  .arcade-root .arcade-shell-more { gap: .375em; padding-inline: .5em; }
+  .arcade-root .arcade-shell-back { padding-inline: 0; }
+  .arcade-root .arcade-shell-back::before { display: none; }
+  .arcade-root .arcade-shell-shortcuts { column-gap: .375rem; }
+}
+@media (forced-colors: active) {
+  .arcade-root .arcade-shell-tab[aria-current] { text-decoration: underline; }
+  .arcade-root .arcade-badge[data-arcade-selected] { outline: 2px solid Highlight; }
+}

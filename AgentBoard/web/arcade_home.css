@@ -1,0 +1,398 @@
+/* The shell supplies the palette and the numbered badges. */
+.arcade-root .arcade-home-page {
+  --home-ink: var(--arcade-ink, #142043);
+  --home-blue: var(--arcade-blue, #2246d5);
+  --home-yellow: var(--arcade-yellow, #ffdc41);
+  --home-surface: var(--arcade-surface, #fff);
+  --home-muted: var(--arcade-muted, #485777);
+  --home-line: var(--arcade-line, 2px solid var(--home-ink));
+  --home-shadow: var(--arcade-shadow, 3px 3px 0 var(--home-ink));
+  container: home / inline-size;
+  box-sizing: border-box;
+  width: min(100%, 928px);
+  margin: 0 auto;
+  padding: clamp(22px, 4vw, 54px) clamp(10px, 2.6vw, 24px) 48px;
+  color: var(--home-ink);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.arcade-root .arcade-home-page button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45em;
+  min-width: 44px;
+  min-height: 44px;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--home-ink);
+  font: inherit;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition: none;
+  touch-action: manipulation;
+}
+
+.arcade-root .arcade-home-page button:focus-visible {
+  outline: 3px solid var(--home-blue);
+  outline-offset: 4px;
+}
+
+.arcade-root .arcade-home-icon {
+  display: block;
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Keep the selected number on the centre line, including even-sized rosters. */
+.arcade-root .arcade-home-ribbon {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(6px, 2cqi, 20px);
+  max-width: 780px;
+  min-height: 112px;
+  margin: 0 auto 20px;
+  isolation: isolate;
+}
+
+.arcade-root .arcade-home-ribbon::before {
+  position: absolute;
+  inset: -16px 0;
+  z-index: -1;
+  content: "";
+  background: radial-gradient(#2246d524 1px, transparent 1.2px) center / 14px 14px;
+  mask-image: radial-gradient(ellipse, #000 10%, transparent 73%);
+  pointer-events: none;
+}
+
+.arcade-root .arcade-home-track {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-width: 0;
+}
+
+.arcade-root .arcade-home-track:not(:only-child)::before {
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  border-top: 3px dotted var(--home-ink);
+  content: "";
+  z-index: -1;
+}
+
+.arcade-root :is(.arcade-home-near,.arcade-home-far) {
+  display: grid;
+  flex: 1 1 0;
+  min-width: 0;
+  justify-items: center;
+}
+
+.arcade-root .arcade-home-page .arcade-home-pick { padding: 6px; }
+
+.arcade-root .arcade-home-center {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding-inline: clamp(4px, 3cqi, 32px);
+}
+
+.arcade-root .arcade-home-center::before,
+.arcade-root .arcade-home-center::after {
+  content: "";
+  position: absolute;
+  inset: -6% 2% auto auto;
+  width: 22px;
+  aspect-ratio: 1;
+  background: var(--home-blue);
+  clip-path: polygon(38% 0,62% 0,62% 23%,77% 23%,77% 38%,100% 38%,100% 62%,77% 62%,77% 77%,62% 77%,62% 100%,38% 100%,38% 77%,23% 77%,23% 62%,0 62%,0 38%,23% 38%,23% 23%,38% 23%);
+  pointer-events: none;
+}
+
+.arcade-root .arcade-home-center::after {
+  inset: auto auto 12% 2%;
+  width: 14px;
+  background: var(--home-yellow);
+}
+
+.arcade-root .arcade-home-page :is(.arcade-home-arrow,.arcade-home-primary,.arcade-home-raised) {
+  background: var(--home-surface);
+  border: var(--home-line);
+  border-radius: 13px;
+  box-shadow: var(--home-shadow);
+}
+
+.arcade-root .arcade-home-page .arcade-home-arrow {
+  flex: none;
+  width: 44px;
+  font-size: 1rem;
+}
+
+.arcade-root :is(.arcade-home-title,.arcade-home-actions,.arcade-home-links,.arcade-home-issue) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px 14px;
+  text-align: center;
+}
+
+.arcade-root .arcade-home-name {
+  min-width: 0;
+  margin: 0;
+  font-size: clamp(1.65rem, 1.3rem + 2cqi, 2.4rem);
+  font-weight: 850;
+  line-height: 1.25;
+}
+
+.arcade-root :is(.arcade-home-eligible,.arcade-home-ineligible) {
+  padding: .18em .65em;
+  border-radius: 2em;
+  border: 1.5px solid currentColor;
+  font-size: .81rem;
+  font-weight: 700;
+  color: #095539;
+  background: #e5f8ec;
+}
+
+.arcade-root .arcade-home-ineligible {
+  color: var(--home-muted);
+  background: var(--home-surface);
+}
+
+.arcade-root .arcade-home-actions {
+  margin-block: 22px 9px;
+  gap: 12px;
+}
+
+.arcade-root .arcade-home-page :is(.arcade-home-primary,.arcade-home-raised) {
+  min-width: min(100%, 8.35rem);
+  padding: .65em .9em;
+  font-size: .96rem;
+}
+
+.arcade-root .arcade-home-page .arcade-home-primary {
+  color: white;
+  background: var(--home-blue);
+  box-shadow: inset 0 -4px #1933ab, var(--home-shadow);
+}
+
+.arcade-root .arcade-home-links { gap: 0 16px; }
+
+.arcade-root .arcade-home-page .arcade-home-link {
+  padding-inline: .28em;
+  font-size: .88rem;
+  color: var(--home-blue);
+}
+
+.arcade-root .arcade-home-links .arcade-home-link { color: var(--home-muted); }
+.arcade-root .arcade-home-page .arcade-home-link[aria-expanded="true"] { color: var(--home-blue); }
+
+.arcade-root :is(.arcade-home-drawer:not(:empty),.arcade-home-empty) {
+  max-width: 42rem;
+  margin: 16px auto;
+  padding: clamp(12px, 3cqi, 24px);
+  border: var(--home-line);
+  border-radius: var(--arcade-radius, 16px);
+  box-shadow: var(--home-shadow);
+  background: var(--home-surface);
+  text-align: center;
+}
+
+.arcade-root .arcade-home-subtitle {
+  margin: 0 0 .65em;
+  font-size: 1.08rem;
+  line-height: 1.45;
+}
+
+.arcade-root .arcade-home-subtitle .arcade-home-link {
+  margin-inline-start: .7em;
+  vertical-align: middle;
+}
+
+.arcade-root .arcade-home-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 8px;
+}
+
+.arcade-root .arcade-home-page :is(.arcade-home-member,.arcade-home-partner,.arcade-home-thread) {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: start;
+  padding: .65em;
+  gap: .75em;
+  font-size: .96rem;
+}
+
+.arcade-root .arcade-home-page .arcade-home-member {
+  border: 2px solid #dbe1f3;
+}
+
+.arcade-root .arcade-home-page .arcade-home-member[aria-current] {
+  border: var(--home-line);
+  background: var(--home-yellow);
+}
+
+.arcade-root .arcade-home-page bdi { min-width: 0; }
+
+.arcade-root .arcade-home-tabs {
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  margin: 10px auto 20px;
+  border-bottom: var(--home-line);
+}
+
+.arcade-root .arcade-home-page .arcade-home-tab {
+  flex: 0 1 9.5rem;
+  font-size: 1rem;
+  color: var(--home-muted);
+  padding: .7em .2em .85em;
+}
+
+.arcade-root .arcade-home-tab span {
+  position: relative;
+  isolation: isolate;
+  padding-inline: .3em;
+  text-wrap: balance;
+}
+
+.arcade-root .arcade-home-page .arcade-home-tab[aria-pressed="true"] { color: var(--home-ink); }
+
+.arcade-root .arcade-home-tab[aria-pressed="true"] span::after {
+  content: "";
+  position: absolute;
+  inset: auto .06em .05em;
+  z-index: -1;
+  height: .62em;
+  background: var(--home-yellow);
+  transform: rotate(-3deg);
+}
+
+.arcade-root .arcade-home-record,
+.arcade-root .arcade-home-page .arcade-home-partner {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 18px;
+}
+
+.arcade-root .arcade-home-page .arcade-home-partner { align-items: center; }
+.arcade-root .arcade-home-detail { min-width: 0; flex: 1; }
+
+.arcade-root .arcade-home-content > .arcade-home-records:first-child > .arcade-home-record:first-child {
+  margin-bottom: 8px;
+  border: var(--home-line);
+  border-radius: var(--arcade-radius, 16px);
+  box-shadow: var(--home-shadow);
+  background: var(--home-surface);
+}
+
+.arcade-root .arcade-home-tile {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border: var(--home-line);
+  border-radius: 11px;
+  background: var(--home-yellow);
+}
+
+.arcade-root .arcade-home-line {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  color: var(--home-blue);
+  font-size: .92rem;
+}
+
+.arcade-root .arcade-home-meta {
+  margin-inline-start: auto;
+  color: var(--home-muted);
+  font-size: .86rem;
+  font-weight: 500;
+}
+
+.arcade-root .arcade-home-body {
+  margin: .3em 0 0;
+  font-size: 1.03rem;
+  white-space: pre-wrap;
+  line-height: 1.75;
+}
+
+.arcade-root .arcade-home-records > * + *,
+.arcade-root .arcade-home-chats > .arcade-home-thread {
+  border-top: 1px solid #cbd2e6;
+  border-radius: 0;
+}
+
+.arcade-root .arcade-home-hint,
+.arcade-root .arcade-home-notice:not(:empty) {
+  margin: 12px 0;
+  font-size: .94rem;
+  color: var(--home-muted);
+  text-align: center;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .arcade-root .arcade-home-page button:hover:not(.arcade-home-primary) {
+    color: var(--home-blue);
+    background-color: #edf1ff;
+  }
+  .arcade-root .arcade-home-page .arcade-home-pick:hover { outline: 2px solid var(--home-blue); }
+  .arcade-root .arcade-home-page .arcade-home-primary:hover { background: #1836ad; }
+}
+
+.arcade-root .arcade-home-page button:active { box-shadow: inset 0 0 0 2px currentColor; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .arcade-root .arcade-home-page :is(.arcade-home-primary,.arcade-home-raised,.arcade-home-arrow):active:not(:focus-visible) {
+    transform: translate(2px,2px);
+    box-shadow: 1px 1px var(--home-ink);
+  }
+}
+
+@container home (max-width: 570px) {
+  .arcade-root .arcade-home-far { display: none; }
+  .arcade-root .arcade-home-ribbon { min-height: 84px; margin-bottom: 14px; }
+  .arcade-root .arcade-home-links { gap: 0 6px; }
+  .arcade-root .arcade-home-links .arcade-home-link { font-size: .82rem; gap: .32em; }
+  .arcade-root .arcade-home-page .arcade-home-tab { font-size: .9rem; }
+  .arcade-root .arcade-home-record, .arcade-root .arcade-home-page .arcade-home-partner {
+    padding: 12px;
+    gap: 10px;
+  }
+  .arcade-root .arcade-home-line .arcade-home-meta { margin-inline-start: 0; }
+  .arcade-root .arcade-home-page .arcade-home-partner { flex-wrap: wrap; }
+  .arcade-root .arcade-home-page .arcade-home-partner bdi { flex: 1 1 5em; }
+  .arcade-root .arcade-home-body { font-size: .97rem; }
+}
+
+@container home (max-width: 345px) {
+  .arcade-root .arcade-home-near { display: none; }
+  .arcade-root .arcade-home-center { padding-inline: 0; }
+  .arcade-root .arcade-home-actions :is(.arcade-home-primary,.arcade-home-raised) { min-width: min(100%, 7.25rem); }
+  .arcade-root .arcade-home-record { flex-wrap: wrap; }
+  .arcade-root .arcade-home-detail { flex-basis: 10rem; }
+}

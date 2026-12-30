@@ -76,7 +76,7 @@
       dialog.remove();
       if (restore) {
         // The chat receipt or the game lobby can have been redrawn while open.
-        const button = trigger.isConnected ? trigger :
+        const button = trigger.isConnected ? trigger : panel.arcade ? document.getElementById('arcade-root') :
           panel.target ? document.querySelector('[data-ap-key="gather-' + panel.invite + '"]') :
           [...document.querySelectorAll('[data-away]')].find(b => b.dataset.away === trigger.dataset.away);
         (button || document.querySelector('nav .on'))?.focus({preventScroll:true});
@@ -108,7 +108,7 @@
           if (index < 0) return stale();
           if (index) data.items.unshift(data.items.splice(index, 1)[0]);
         }
-        const labels = rosterLabels(state.agents);
+        const labels = panel.arcade ? roleLabels(data.members) : rosterLabels(state.agents);
         data.members = data.members.map(m => ({...m, name:labels.get(m.id) || m.name}));
         if (sequence >= panel.applied) {
           panel.applied = sequence;
@@ -131,6 +131,7 @@
       if (target?.target === 'game' && positive(target.room) &&
           panel.data?.items?.some(card => card.room_id === target.room)) {
         close(panel, false);
+        panel.arcade?.leave();
         tableDestination('room', target.room);
         await select(agent, chat, 'games');
       } else if (target?.target === 'feed' && positive(target.id) &&
@@ -154,9 +155,33 @@
     return {ok:true, data:{}};
   }
 
-  function mount(trigger, target=null, invite=null) {
+  // No text, vote, rule or policy crosses this bridge. gathering.status and
+  // gathering.submit both recheck the server's original user line.
+  function openArcade(trigger, selection, leave) {
+    if (!window.AgentBoardArcadeHost?.active || !isRendered() || !trigger || active ||
+        pending || controlPending || typeof leave !== 'function') return stale();
+    const ctx = {rev:0, source:lobby(), selected:[], organizer:null};
+    const {member, key, message, rev} = selection;
+    if (key) {
+      if (!positive(key.id) || !positive(message) || !positive(rev) ||
+          !['mine','group'].includes(key.source)) return stale();
+      const mine = key.source === 'mine';
+      if (mine && !key.member || !mine && rev !== 1) return stale();
+      ctx.source = {...lobby(), kind:'host_chat', channel:mine ? 'private' : 'group',
+        thread:key.id, message, rev};
+      if (mine) ctx.organizer = key.member;
+    } else if (member) ctx.selected = [member];
+    mount(trigger, null, null, {ctx, leave});
+    return {ok:true, data:{}};
+  }
+
+  function dismissArcade() {
+    if (active?.arcade) close(active, false);
+  }
+
+  function mount(trigger, target=null, invite=null, arcade=null) {
     if (!isRendered() || active) return;
-    const ctx = context(target ? 'lobby' : trigger.dataset.away);
+    const ctx = arcade?.ctx || context(target ? 'lobby' : trigger.dataset.away);
     if (!ctx) return notify(stale().error.message);
     const consoleView = !ctx.source;
     const dialog = document.createElement('dialog');
@@ -182,7 +207,7 @@
     root.className = 'away-content';
     dialog.append(top, note, root);
     document.body.append(dialog);
-    const panel = active = {ctx, trigger, dialog, target, invite, kind:consoleView ? 'console' : 'gathering',
+    const panel = active = {ctx, trigger, dialog, target, invite, arcade, kind:consoleView ? 'console' : 'gathering',
       writing:0, sequence:0, applied:0, updating:true, ticks:0};
     const end = () => close(panel);
     done.addEventListener('click', end);
@@ -229,5 +254,5 @@
     const trigger = event.target.closest?.('button[data-away]');
     if (trigger && !trigger.disabled) mount(trigger);
   });
-  window.AgentBoardAwayHost = Object.freeze({home, seats, message, sync, openTicket});
+  window.AgentBoardAwayHost = Object.freeze({home, seats, message, sync, openTicket, openArcade, dismissArcade});
 })();

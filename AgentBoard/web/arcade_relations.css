@@ -1,0 +1,340 @@
+.arcade-root :is(.arcade-relations, .arcade-relations-empty) {
+  --ar-blue: var(--arcade-blue, #2246d5);
+  --ar-ink: var(--arcade-ink, #142043);
+  --ar-paper: var(--arcade-paper, #fffdf4);
+  --ar-yellow: var(--arcade-yellow, #ffdc41);
+  --ar-white: var(--arcade-surface, #fff);
+  --ar-muted: var(--arcade-muted, #485777);
+  --ar-line: var(--arcade-line, 2px solid var(--ar-ink));
+  --ar-shadow: var(--arcade-shadow, 3px 3px 0 var(--ar-ink));
+  container-type: inline-size;
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  color: var(--ar-ink);
+  background: radial-gradient(#2246d51c 1px, transparent 1px) 0 0 / 14px 14px, var(--ar-paper);
+  font-size: 1rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  padding-block: clamp(1.25rem, 4vw, 2.75rem) 2rem;
+  min-block-size: 100%;
+}
+
+.arcade-root .arcade-relations :where(h1, h2, p, ol) { margin: 0; }
+.arcade-root .arcade-relations :where(div, button, b, h1, h2, section) {
+  box-sizing: border-box;
+  min-inline-size: 0;
+}
+.arcade-root :is(.arcade-relations, .arcade-relations-empty) button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-inline-size: 100%;
+  min-block-size: max(44px, 2.75rem);
+  min-inline-size: min(100%, 44px);
+  gap: .45rem;
+  padding: .5rem .9rem;
+  font: inherit;
+  font-size: .9375rem;
+  font-weight: 700;
+  color: var(--ar-ink);
+  background: var(--ar-white);
+  box-shadow: var(--ar-shadow);
+  border: var(--ar-line);
+  border-radius: .8rem;
+  cursor: pointer;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  transition: none;
+}
+.arcade-root .arcade-relations button svg {
+  inline-size: 1.25em;
+  block-size: 1.25em;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.arcade-root :is(.arcade-relations, .arcade-relations-empty) :focus-visible {
+  outline: 3px solid var(--ar-blue);
+  outline-offset: 4px;
+}
+.arcade-root .arcade-relations button.arcade-relations-chat {
+  background: var(--ar-blue);
+  color: var(--ar-white);
+  box-shadow: inset 0 -4px #1933ab, var(--ar-shadow);
+}
+.arcade-root .arcade-relations button[aria-pressed="true"] {
+  background: var(--ar-yellow);
+  box-shadow: inset 0 -3px #e4b629;
+}
+.arcade-root .arcade-relations button.arcade-relations-toggle { display: none; }
+.arcade-root .arcade-relations button.arcade-relations-tag {
+  border-radius: 2rem;
+  font-size: .875rem;
+  box-shadow: 2px 2px 0 var(--ar-ink);
+}
+.arcade-root .arcade-relations button.arcade-relations-switch {
+  padding: .25rem;
+  border: none;
+  box-shadow: none;
+  gap: .8rem;
+  font-size: 1rem;
+  background: transparent;
+}
+@media (hover: hover) and (pointer: fine) {
+  .arcade-root :is(.arcade-relations, .arcade-relations-empty) button:hover {
+    color: var(--ar-ink);
+    background-color: var(--ar-yellow);
+  }
+  .arcade-root .arcade-relations button.arcade-relations-switch:hover {
+    color: var(--ar-blue);
+    background: var(--ar-paper);
+    text-decoration: underline;
+    text-underline-offset: .2em;
+  }
+}
+.arcade-root :is(.arcade-relations, .arcade-relations-empty) button:active {
+  box-shadow: inset 0 2px 0 #14204338;
+}
+
+.arcade-root :is(.arcade-relations-head, .arcade-relations-tools, .arcade-relations-actions,
+    .arcade-relations-bar, .arcade-relations-filters, .arcade-relations-meta, .arcade-relations-branch) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .75rem;
+  justify-content: space-between;
+}
+.arcade-root .arcade-relations-head {
+  inline-size: min(76rem, 92%);
+  margin-inline: auto;
+  gap: .45rem .75rem;
+}
+.arcade-root .arcade-relations-title {
+  font-size: clamp(1.5rem, 3cqi, 1.9rem);
+  font-weight: 900;
+  letter-spacing: -.02em;
+  line-height: 1.3;
+}
+.arcade-root .arcade-relations-hint {
+  flex-basis: 100%;
+  color: var(--ar-muted);
+  font-size: .9rem;
+}
+.arcade-root .arcade-relations-status {
+  margin: 1rem auto;
+  max-inline-size: 90%;
+  color: var(--arcade-muted, #485777);
+  text-align: center;
+}
+.arcade-root .arcade-relations-status:empty { display: none; }
+.arcade-root .arcade-relations > .arcade-relations-status {
+  display: block;
+  min-block-size: 1.5em;
+  margin: .25rem auto 0;
+}
+.arcade-root .arcade-relations-empty { text-align: center; }
+.arcade-root :is(.arcade-relations-history, .arcade-relations-empty) .arcade-relations-action {
+  margin: .5rem;
+}
+.arcade-root .arcade-relations-map {
+  inline-size: min(40rem, 92%);
+  margin: 0 auto 1.75rem;
+}
+.arcade-root .arcade-relations-hub {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: .8rem;
+  padding-block: .75rem 1.5rem;
+  position: relative;
+  z-index: 1;
+}
+.arcade-root .arcade-relations-face {
+  position: relative;
+  display: grid;
+  place-items: center;
+  max-inline-size: 100%;
+}
+.arcade-root .arcade-relations-face::before,
+.arcade-root .arcade-relations-face::after {
+  content: "";
+  position: absolute;
+  inline-size: 1.6rem;
+  aspect-ratio: 1;
+  background: var(--ar-blue);
+  clip-path: polygon(40% 0,60% 0,60% 23%,77% 23%,77% 40%,100% 40%,100% 60%,77% 60%,77% 77%,60% 77%,60% 100%,40% 100%,40% 77%,23% 77%,23% 60%,0 60%,0 40%,23% 40%,23% 23%,40% 23%);
+  inset: -.4rem -1.4rem auto auto;
+  pointer-events: none;
+}
+.arcade-root .arcade-relations-face::before {
+  inline-size: 1rem;
+  background: var(--ar-yellow);
+  inset: auto auto .5rem -1.5rem;
+}
+.arcade-root .arcade-relations-name {
+  font-size: 1.45rem;
+  line-height: 1.35;
+  font-weight: 900;
+}
+.arcade-root :is(.arcade-relations-tools, .arcade-relations-filters) { justify-content: start; }
+.arcade-root .arcade-relations-actions { justify-content: center; }
+.arcade-root .arcade-relations-branch {
+  padding: .8rem .25rem;
+  border-top: 2px dotted #a8b3d2;
+}
+.arcade-root .arcade-relations-peer {
+  font-weight: 800;
+  background: var(--ar-paper);
+  text-align: start;
+}
+
+/* A single set of native controls reflows into rows unless each spoke has
+   space of its own. rem keeps the same boundary for enlarged type. */
+@container (min-width: 60rem) {
+  .arcade-root .arcade-relations button.arcade-relations-toggle { display: inline-flex; }
+  .arcade-root .arcade-relations-map[data-arcade-relations-list="false"] {
+    display: grid;
+    grid-template-columns: 20rem 16rem 20rem;
+    grid-template-rows: 1fr 1fr;
+    inline-size: 56rem;
+    min-block-size: 23rem;
+    margin-block: 0 1.25rem;
+  }
+  .arcade-root [data-arcade-relations-list="false"] .arcade-relations-hub {
+    grid-area: 1 / 2 / 3 / 3;
+    align-self: center;
+    gap: 1.15rem;
+    padding: 0;
+  }
+  .arcade-root [data-arcade-relations-list="false"] .arcade-relations-branch {
+    position: relative;
+    display: grid;
+    grid-area: 1 / 3 / 3 / 4;
+    grid-template-columns: 10rem 9rem;
+    justify-items: center;
+    gap: 1rem;
+    padding: .75rem 0;
+    border: 0;
+  }
+  .arcade-root [data-arcade-relations-list="false"] .arcade-relations-switch {
+    grid-area: 1 / 2;
+    flex-direction: column;
+    min-block-size: 8rem;
+  }
+  .arcade-root [data-arcade-relations-list="false"] .arcade-relations-peer { text-align: center; }
+  .arcade-root [data-arcade-relations-list="false"] .arcade-relations-tag {
+    grid-area: 1 / 1;
+    transform: translateY(var(--label-y, -1.75rem));
+  }
+  .arcade-root [data-arcade-relations-list="false"] .arcade-relations-branch::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    right: 4.5rem;
+    top: calc(50% - 1.75rem);
+    width: calc(100% + 3.5rem);
+    height: 2px;
+    background: var(--ar-blue);
+    transform-origin: right;
+    transform: rotate(var(--spoke, 0deg));
+  }
+  .arcade-root [data-arcade-relations-list="false"] .arcade-relations-branch:nth-child(2) {
+    grid-area: 1 / 1 / 3 / 2;
+    grid-template-columns: 9rem 10rem;
+  }
+  .arcade-root [data-arcade-relations-list="false"] .arcade-relations-branch:nth-child(2)::before {
+    left: 4.5rem;
+    right: auto;
+  }
+  .arcade-root [data-arcade-relations-list="false"] .arcade-relations-branch:nth-child(2) .arcade-relations-switch { grid-column: 1; }
+  .arcade-root [data-arcade-relations-list="false"] .arcade-relations-branch:nth-child(2) .arcade-relations-tag { grid-column: 2; }
+  .arcade-root [data-arcade-relations-count="1"][data-arcade-relations-list="false"] {
+    grid-template-columns: 20rem 16rem;
+    inline-size: 36rem;
+  }
+  .arcade-root [data-arcade-relations-count="3"] .arcade-relations-branch:nth-child(3) {
+    grid-row: 1;
+    --spoke: -14deg;
+    --label-y: .875rem;
+  }
+  .arcade-root [data-arcade-relations-count="3"] .arcade-relations-branch:nth-child(4) {
+    grid-row: 2;
+    --spoke: 14deg;
+    --label-y: -4.375rem;
+  }
+}
+
+.arcade-root .arcade-relations-history {
+  inline-size: min(46rem, 92%);
+  padding: clamp(.85rem, 2.3cqi, 1.5rem);
+  margin-inline: auto;
+  background: var(--ar-white);
+  border: var(--ar-line);
+  box-shadow: var(--ar-shadow);
+  border-radius: var(--arcade-radius, 16px);
+  text-align: center;
+}
+.arcade-root .arcade-relations-heading {
+  font-size: 1.2rem;
+  font-weight: 850;
+  line-height: 1.4;
+  background: linear-gradient(transparent 62%, var(--ar-yellow) 62% 94%, transparent 94%);
+}
+.arcade-root .arcade-relations-duo {
+  font-weight: 800;
+  color: var(--ar-blue);
+  font-variant-numeric: tabular-nums;
+}
+.arcade-root .arcade-relations button.arcade-relations-filter {
+  font-size: .875rem;
+  padding: .4rem .75rem;
+  box-shadow: none;
+  border-radius: .65rem;
+  border-color: #bcc6e7;
+}
+.arcade-root .arcade-relations button.arcade-relations-filter[aria-pressed="true"] {
+  border-color: var(--ar-ink);
+}
+.arcade-root .arcade-relations-events {
+  margin-top: 1rem;
+  list-style: none;
+  padding: 0;
+  text-align: start;
+}
+.arcade-root .arcade-relations-events:empty { display: none; }
+.arcade-root .arcade-relations-event {
+  position: relative;
+  padding: .35rem 0 1.35rem 1.45rem;
+}
+.arcade-root .arcade-relations-event::before {
+  content: "";
+  position: absolute;
+  inset: .78rem auto 0 .125rem;
+  width: .55rem;
+  height: .55rem;
+  background: var(--ar-blue);
+  border-radius: 2px;
+}
+.arcade-root .arcade-relations-event:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  inset: 1.7rem auto -.35rem .32rem;
+  border-inline-start: 2px dotted #a8b3d2;
+}
+.arcade-root .arcade-relations-event:last-child { padding-bottom: .125rem; }
+.arcade-root .arcade-relations-meta { gap: .25rem 1rem; }
+.arcade-root .arcade-relations-game { color: var(--ar-blue); }
+.arcade-root .arcade-relations-date { color: var(--ar-muted); font-size: .875rem; }
+.arcade-root .arcade-relations-body {
+  margin-top: .4rem;
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+.arcade-root .arcade-relations-pages:not(:empty) { margin-top: .9rem; }
+@media (forced-colors: active) {
+  .arcade-root .arcade-relations button[aria-pressed="true"] { outline: 2px solid Highlight; }
+}
